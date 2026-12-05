@@ -2,7 +2,15 @@
 
 import dynamic from "next/dynamic"
 import { useRef, useState, type ReactNode } from "react"
-import { MapPin, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react"
+import {
+  Check,
+  MapPin,
+  MessageCircle,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Trash2,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -15,7 +23,7 @@ import {
 import { useCart } from "@/hooks/use-cart"
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote"
 import { ordersApi } from "@/lib/api/orders.api"
-import type { CreateOrderInput } from "@/types/order"
+import type { CreateOrderInput, Order } from "@/types/order"
 
 const DeliveryMap = dynamic(() => import("@/components/checkout/delivery-map"), {
   ssr: false,
@@ -31,6 +39,14 @@ const currency = new Intl.NumberFormat("es-CO", {
   currency: "COP",
   maximumFractionDigits: 0,
 })
+
+function normalizeCustomerPhone(phone: string): string | null {
+  const digits = phone.replace(/\D/g, "")
+  const localPhone =
+    digits.length === 12 && digits.startsWith("57") ? digits.slice(2) : digits
+
+  return /^3\d{9}$/.test(localPhone) ? localPhone : null
+}
 
 export function CartSheet({ children }: { children: ReactNode }) {
   const {
@@ -62,7 +78,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [orderError, setOrderError] = useState("")
-  const [createdOrderId, setCreatedOrderId] = useState("")
+  const [phoneError, setPhoneError] = useState("")
+  const [createdOrder, setCreatedOrder] = useState<Order | null>(null)
   const submissionLock = useRef(false)
 
   function chooseDeliveryType(value: "PICKUP" | "DELIVERY") {
@@ -86,18 +103,25 @@ export function CartSheet({ children }: { children: ReactNode }) {
       setOrderError("Agrega al menos un plato antes de confirmar.")
       return
     }
-    if (!customerName.trim() || !customerPhone.trim()) {
-      setOrderError("Completa tu nombre y teléfono.")
+    if (!customerName.trim()) {
+      setOrderError("Completa tu nombre.")
+      return
+    }
+
+    const normalizedPhone = normalizeCustomerPhone(customerPhone)
+    if (!normalizedPhone) {
+      setPhoneError("Ingresa un celular colombiano válido de 10 dígitos que empiece por 3.")
       return
     }
 
     submissionLock.current = true
     setSubmitting(true)
     setOrderError("")
+    setPhoneError("")
     try {
       const input: CreateOrderInput = {
         customerName: customerName.trim(),
-        customerPhone: customerPhone.trim(),
+        customerPhone: normalizedPhone,
         deliveryType,
         items: items.map((item) => ({
           menuItemId: item.productId,
@@ -129,7 +153,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
       }
 
       const order = await ordersApi.create(input)
-      setCreatedOrderId(order.id)
+      setCreatedOrder({
+        ...order,
+        customerPhone: order.customerPhone ?? normalizedPhone,
+      })
       clearCart()
       clearQuote()
       setCustomerName("")
@@ -148,7 +175,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
   function closeSheet(nextOpen: boolean) {
     setOpen(nextOpen)
-    if (!nextOpen) setCreatedOrderId("")
+    if (!nextOpen) setCreatedOrder(null)
   }
 
   return (
@@ -162,18 +189,30 @@ export function CartSheet({ children }: { children: ReactNode }) {
           </SheetDescription>
         </SheetHeader>
 
-        {createdOrderId ? (
+        {createdOrder ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700">
-              <ShoppingBag className="h-6 w-6" />
+              <Check className="h-6 w-6" />
             </span>
             <h3 className="font-serif text-2xl">Pedido recibido</h3>
             <p className="text-sm text-stone-600">
               Tu número de pedido es{" "}
               <span className="font-medium text-rose-700">
-                #{createdOrderId.slice(0, 8)}
+                #{createdOrder.orderNumber ?? createdOrder.id.slice(0, 8)}
               </span>
               .
+            </p>
+            <p
+              role="status"
+              aria-live="polite"
+              className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-left text-sm text-emerald-900"
+            >
+              <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+              <span>
+                Enviamos la confirmación y el resumen completo de tu pedido #
+                {createdOrder.orderNumber ?? createdOrder.id.slice(0, 8)} a tu
+                WhatsApp ({createdOrder.customerPhone}).
+              </span>
             </p>
             <Button className="mt-2 min-h-[44px] w-full" onClick={() => closeSheet(false)}>
               Continuar
@@ -291,11 +330,24 @@ export function CartSheet({ children }: { children: ReactNode }) {
                         type="tel"
                         inputMode="tel"
                         autoComplete="tel"
+                        name="customerPhone"
+                        required
+                        aria-required="true"
+                        aria-invalid={Boolean(phoneError)}
+                        aria-describedby={phoneError ? "customer-phone-error" : undefined}
                         maxLength={32}
                         value={customerPhone}
-                        onChange={(event) => setCustomerPhone(event.target.value)}
+                        onChange={(event) => {
+                          setCustomerPhone(event.target.value)
+                          setPhoneError("")
+                        }}
                         className="min-h-11 w-full rounded-md border border-stone-200 bg-stone-100 px-3 text-base text-zinc-900 outline-none focus:border-rose-500/50"
                       />
+                      {phoneError && (
+                        <p id="customer-phone-error" role="alert" className="text-sm text-rose-700">
+                          {phoneError}
+                        </p>
+                      )}
                     </label>
                   </section>
 
