@@ -1,4 +1,5 @@
 import { Instagram, Phone, MapPin } from "lucide-react"
+import Link from "next/link"
 
 export function ClientFooter() {
   return (
@@ -43,8 +44,16 @@ export function ClientFooter() {
           </div>
         </div>
 
-        <div className="mt-8 border-t border-stone-200 pt-8 text-center text-sm text-stone-600">
+        <div className="mt-8 flex flex-col gap-3 border-t border-stone-200 pt-8 text-center text-sm text-stone-600 sm:flex-row sm:items-center sm:justify-between sm:text-left">
           <p>&copy; {new Date().getFullYear()} Roland and Rous. Todos los derechos reservados.</p>
+          <nav aria-label="Enlaces legales">
+            <Link
+              href="/politica-de-privacidad"
+              className="inline-flex min-h-11 items-center justify-center transition-colors hover:text-rose-700"
+            >
+              Política de privacidad
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>
