@@ -11,4 +11,4 @@ export interface DeliveryQuote {
   source: "OSRM" | "HAVERSINE"
 }
 
-export type DeliveryType = "PICKUP" | "DELIVERY"
+export type DeliveryType = "DINE_IN" | "PICKUP" | "DELIVERY"

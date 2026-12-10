@@ -11,6 +11,7 @@ import { useAdminOrders } from "@/hooks/use-admin-orders"
 import { useAdminSettings } from "@/hooks/use-admin-settings"
 import { useDebounce } from "@/hooks/use-debounce"
 import { ThermalTicketStation } from "@/components/admin/orders/thermal-ticket-station"
+import { getOrderFulfillmentLabel } from "@/lib/order-utils"
 import type { Order, OrderStatus } from "@/types/order"
 
 const columns: Array<{ status: OrderStatus; title: string }> = [
@@ -231,7 +232,7 @@ export function OrdersKanban() {
                           ) : (
                             <Utensils className="h-4 w-4 text-rose-700" />
                           )}
-                          {order.deliveryType === "DELIVERY" ? "Domicilio" : "Recoger"}
+                          {getOrderFulfillmentLabel(order)}
                         </p>
                         {order.deliveryAddress && (
                           <p className="text-xs leading-relaxed text-stone-600">

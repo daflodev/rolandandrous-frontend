@@ -10,6 +10,8 @@ import {
   Plus,
   ShoppingBag,
   Trash2,
+  Truck,
+  Utensils,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,6 +25,7 @@ import {
 import { useCart } from "@/hooks/use-cart"
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote"
 import { ordersApi } from "@/lib/api/orders.api"
+import type { DeliveryType } from "@/types/delivery"
 import type { CreateOrderInput, Order } from "@/types/order"
 
 const DeliveryMap = dynamic(() => import("@/components/checkout/delivery-map"), {
@@ -41,6 +44,7 @@ const currency = new Intl.NumberFormat("es-CO", {
 })
 
 function normalizeCustomerPhone(phone: string): string | null {
+  if (!phone.trim()) return null
   const digits = phone.replace(/\D/g, "")
   const localPhone =
     digits.length === 12 && digits.startsWith("57") ? digits.slice(2) : digits
@@ -75,6 +79,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   } = useDeliveryQuote()
   const [open, setOpen] = useState(false)
   const [customerName, setCustomerName] = useState("")
+  const [tableNumber, setTableNumber] = useState("")
   const [address, setAddress] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [orderError, setOrderError] = useState("")
@@ -82,11 +87,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null)
   const submissionLock = useRef(false)
 
-  function chooseDeliveryType(value: "PICKUP" | "DELIVERY") {
+  function chooseDeliveryType(value: DeliveryType) {
     if (!setDeliveryType(value)) return
     clearNotice()
     setOrderError("")
-    if (value === "PICKUP") clearQuote()
+    setPhoneError("")
+    if (value !== "DELIVERY") clearQuote()
   }
 
   async function selectCoordinates(latitude: number, longitude: number) {
@@ -108,9 +114,17 @@ export function CartSheet({ children }: { children: ReactNode }) {
       return
     }
 
+    const hasPhone = Boolean(customerPhone.trim())
     const normalizedPhone = normalizeCustomerPhone(customerPhone)
-    if (!normalizedPhone) {
-      setPhoneError("Ingresa un celular colombiano válido de 10 dígitos que empiece por 3.")
+    if (
+      (deliveryType === "DELIVERY" && !normalizedPhone) ||
+      (hasPhone && !normalizedPhone)
+    ) {
+      setPhoneError(
+        deliveryType === "DELIVERY" && !hasPhone
+          ? "El WhatsApp es obligatorio para los pedidos a domicilio."
+          : "Ingresa un celular colombiano válido de 10 dígitos que empiece por 3.",
+      )
       return
     }
 
@@ -123,6 +137,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
         customerName: customerName.trim(),
         customerPhone: normalizedPhone,
         deliveryType,
+        tableNumber:
+          deliveryType === "DINE_IN" ? tableNumber.trim() || null : null,
         items: items.map((item) => ({
           menuItemId: item.productId,
           quantity: item.quantity,
@@ -160,6 +176,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
       clearCart()
       clearQuote()
       setCustomerName("")
+      setTableNumber("")
       setAddress("")
     } catch (cause) {
       setOrderError(
@@ -202,18 +219,28 @@ export function CartSheet({ children }: { children: ReactNode }) {
               </span>
               .
             </p>
-            <p
-              role="status"
-              aria-live="polite"
-              className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-left text-sm text-emerald-900"
-            >
-              <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-              <span>
-                Enviamos la confirmación y el resumen completo de tu pedido #
-                {createdOrder.orderNumber ?? createdOrder.id.slice(0, 8)} a tu
-                WhatsApp ({createdOrder.customerPhone}).
-              </span>
-            </p>
+            {createdOrder.customerPhone ? (
+              <p
+                role="status"
+                aria-live="polite"
+                className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-left text-sm text-emerald-900"
+              >
+                <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                <span>
+                  Enviamos la confirmación y el resumen completo de tu pedido #
+                  {createdOrder.orderNumber ?? createdOrder.id.slice(0, 8)} a
+                  tu WhatsApp ({createdOrder.customerPhone}).
+                </span>
+              </p>
+            ) : (
+              <p
+                role="status"
+                className="rounded-lg border border-stone-200 bg-stone-50 p-4 text-sm text-stone-600"
+              >
+                Tu pedido se registró sin WhatsApp. Tu número de pedido es #
+                {createdOrder.orderNumber ?? createdOrder.id.slice(0, 8)}.
+              </p>
+            )}
             <Button className="mt-2 min-h-[44px] w-full" onClick={() => closeSheet(false)}>
               Continuar
             </Button>
@@ -325,14 +352,14 @@ export function CartSheet({ children }: { children: ReactNode }) {
                       />
                     </label>
                     <label className="block space-y-1.5 text-sm text-stone-600">
-                      Teléfono
+                      WhatsApp
                       <input
                         type="tel"
                         inputMode="tel"
                         autoComplete="tel"
                         name="customerPhone"
-                        required
-                        aria-required="true"
+                        required={deliveryType === "DELIVERY"}
+                        aria-required={deliveryType === "DELIVERY"}
                         aria-invalid={Boolean(phoneError)}
                         aria-describedby={phoneError ? "customer-phone-error" : undefined}
                         maxLength={32}
@@ -343,6 +370,17 @@ export function CartSheet({ children }: { children: ReactNode }) {
                         }}
                         className="min-h-11 w-full rounded-md border border-stone-200 bg-stone-100 px-3 text-base text-zinc-900 outline-none focus:border-rose-500/50"
                       />
+                      {deliveryType !== "DELIVERY" && (
+                        <p className="text-xs leading-relaxed text-stone-600">
+                          Opcional: ingresa tu WhatsApp para recibir tu número
+                          de pedido y resumen
+                        </p>
+                      )}
+                      {deliveryType === "DELIVERY" && (
+                        <p className="text-xs text-stone-600">
+                          Obligatorio para recibir la confirmación de tu domicilio.
+                        </p>
+                      )}
                       {phoneError && (
                         <p id="customer-phone-error" role="alert" className="text-sm text-rose-700">
                           {phoneError}
@@ -353,27 +391,51 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
                   <section className="space-y-3">
                     <h3 className="text-xs uppercase tracking-[0.18em] text-stone-600">
-                      Entrega
+                      Modalidad
                     </h3>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-3 gap-2">
+                      <Button
+                        type="button"
+                        variant={deliveryType === "DINE_IN" ? "default" : "outline"}
+                        className="min-h-[44px] border-stone-200 px-2 text-xs sm:text-sm"
+                        onClick={() => chooseDeliveryType("DINE_IN")}
+                      >
+                        <Utensils className="h-4 w-4 shrink-0" />
+                        Para aquí
+                      </Button>
                       <Button
                         type="button"
                         variant={deliveryType === "PICKUP" ? "default" : "outline"}
-                        className="min-h-[44px] border-stone-200"
+                        className="min-h-[44px] border-stone-200 px-2 text-xs sm:text-sm"
                         onClick={() => chooseDeliveryType("PICKUP")}
                       >
-                        Recoger
+                        <ShoppingBag className="h-4 w-4 shrink-0" />
+                        Para llevar
                       </Button>
                       <Button
                         type="button"
                         variant={deliveryType === "DELIVERY" ? "default" : "outline"}
                         disabled={deliveryBlocked}
-                        className="min-h-[44px] border-stone-200"
+                        className="min-h-[44px] border-stone-200 px-2 text-xs sm:text-sm"
                         onClick={() => chooseDeliveryType("DELIVERY")}
                       >
+                        <Truck className="h-4 w-4 shrink-0" />
                         Domicilio
                       </Button>
                     </div>
+                    {deliveryType === "DINE_IN" && (
+                      <label className="block space-y-1.5 text-sm text-stone-600">
+                        Número de mesa (opcional)
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={20}
+                          value={tableNumber}
+                          onChange={(event) => setTableNumber(event.target.value)}
+                          className="min-h-11 w-full rounded-md border border-stone-200 bg-stone-100 px-3 text-base text-zinc-900 outline-none focus:border-rose-500/50"
+                        />
+                      </label>
+                    )}
                     {deliveryBlocked && (
                       <p className="text-sm text-amber-700">
                         Hay platos de este pedido que solo están disponibles para recoger.

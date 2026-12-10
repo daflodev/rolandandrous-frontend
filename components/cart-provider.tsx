@@ -92,14 +92,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const phoneFromWhatsApp = new URLSearchParams(window.location.search).get("phone")
-      if (phoneFromWhatsApp) setCustomerPhoneState(phoneFromWhatsApp)
     } catch (error) {
       console.error("No se pudo restaurar el carrito local.", error)
       setNotice("No fue posible restaurar el carrito guardado.")
-    } finally {
-      setHydrated(true)
     }
+
+    const phoneFromWhatsApp = new URLSearchParams(window.location.search).get("phone")
+    if (phoneFromWhatsApp) setCustomerPhoneState(phoneFromWhatsApp)
+    setHydrated(true)
   }, [])
 
   useEffect(() => {

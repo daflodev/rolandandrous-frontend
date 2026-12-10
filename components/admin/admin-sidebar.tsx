@@ -2,12 +2,13 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, ShoppingBag, Package, ArrowLeft, Settings, Tags, ChefHat } from "lucide-react"
+import { LayoutDashboard, ShoppingBag, Package, ArrowLeft, Settings, Tags, ChefHat, ClipboardList } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/admin" },
   { icon: ShoppingBag, label: "Pedidos", href: "/admin/pedidos" },
+  { icon: ClipboardList, label: "Tomar Pedido (Mesero)", href: "/admin/tomar-pedido" },
   { icon: ChefHat, label: "Cocina", href: "/admin/cocina" },
   { icon: Package, label: "Inventario", href: "/admin/inventario" },
   { icon: Tags, label: "Categorías", href: "/admin/categorias" },

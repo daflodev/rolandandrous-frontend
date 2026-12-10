@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { MessageCircle, Printer } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { Button } from "@/components/ui/button"
+import { getOrderFulfillmentLabel } from "@/lib/order-utils"
 import {
   Dialog,
   DialogContent,
@@ -170,7 +171,7 @@ function KitchenTicket({ order }: { order: Order }) {
           #{order.id.slice(0, 8).toUpperCase()}
         </p>
         <p className="font-bold">
-          {order.deliveryType === "DELIVERY" ? "DOMICILIO" : "RECOGER"} ·{" "}
+          {getOrderFulfillmentLabel(order)} ·{" "}
           {new Date(order.createdAt).toLocaleTimeString("es-CO", {
             hour: "2-digit",
             minute: "2-digit",
@@ -226,7 +227,7 @@ function CustomerTicket({
         <p>Cliente: {order.customerName ?? "Cliente"}</p>
         {order.customerPhone && <p>Teléfono: {order.customerPhone}</p>}
         {order.deliveryAddress && <p>Dirección: {order.deliveryAddress}</p>}
-        <p>Tipo: {order.deliveryType === "DELIVERY" ? "Domicilio" : "Recoger"}</p>
+        <p>Tipo: {getOrderFulfillmentLabel(order)}</p>
         {order.deliveryType === "DELIVERY" && order.deliveryDistanceKm !== null && (
           <p>Distancia: {Number(order.deliveryDistanceKm).toFixed(2)} km</p>
         )}

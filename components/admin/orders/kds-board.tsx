@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { ThermalTicketStation } from "@/components/admin/orders/thermal-ticket-station"
+import { getOrderFulfillmentLabel } from "@/lib/order-utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -392,9 +393,7 @@ function KdsOrderCard({
             {String(elapsedSeconds % 60).padStart(2, "0")}
           </span>
           <Badge className="rounded-full border border-[#E7E5E0] bg-[#FAF9F6] px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#18181B]">
-            {order.deliveryType === "DELIVERY"
-              ? "DOMICILIO"
-              : "RECOGER EN LOCAL"}
+            {getOrderFulfillmentLabel(order)}
           </Badge>
           {order.deliveryType === "DELIVERY" && (
             <DispatchDetails order={order} />

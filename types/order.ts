@@ -28,6 +28,7 @@ export interface Order {
   status: OrderStatus
   total: number
   deliveryType: DeliveryType
+  tableNumber?: string | null
   deliveryAddress: string | null
   deliveryDistanceKm: number | null
   deliveryFee: number | string
@@ -63,8 +64,9 @@ export interface CreateOrderItemInput {
 
 export interface CreateOrderInput {
   customerName: string
-  customerPhone: string
+  customerPhone?: string | null
   deliveryType: DeliveryType
+  tableNumber?: string | null
   deliveryAddress?: string
   latitude?: number
   longitude?: number
