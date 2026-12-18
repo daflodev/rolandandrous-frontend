@@ -1,6 +1,22 @@
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
-).replace(/\/$/, "")
+import axios, { type AxiosResponse } from "axios"
+
+function normalizeApiBaseUrl(value: string | undefined): string {
+  const configuredUrl = (value || "http://localhost:4000").trim().replace(/\/+$/, "")
+  const withoutDuplicateApiSuffix = configuredUrl.replace(/(?:\/api)+$/i, "")
+  return `${withoutDuplicateApiSuffix}/api`
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL)
+export const RESTAURANT_SLUG =
+  process.env.NEXT_PUBLIC_RESTAURANT_SLUG?.trim() || "roland-and-rous"
+
+function normalizeApiPath(path: string): string {
+  const normalizedPath = path
+    .replace(/^\/+/, "")
+    .replace(/^(?:api\/)+/i, "")
+    .replace(/^api$/i, "")
+  return `/${normalizedPath}`
+}
 
 function getErrorMessage(payload: unknown): string {
   if (typeof payload !== "object" || payload === null || !("message" in payload)) {
@@ -22,6 +38,39 @@ export class ApiError extends Error {
   }
 }
 
+function normalizeError(error: unknown): Error {
+  if (error instanceof ApiError) return error
+  if (axios.isAxiosError<unknown>(error)) {
+    if (error.response) {
+      return new ApiError(
+        getErrorMessage(error.response.data),
+        error.response.status,
+      )
+    }
+    return new ApiError(
+      error.message || "No se pudo conectar con el servidor.",
+      0,
+    )
+  }
+  return error instanceof Error
+    ? error
+    : new Error("La solicitud no pudo completarse.")
+}
+
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+  headers: {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+  },
+})
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => Promise.reject(normalizeError(error)),
+)
+
 interface InFlightGet {
   controller: AbortController
   promise: Promise<unknown>
@@ -37,37 +86,25 @@ function abortError(signal?: AbortSignal | null): Error {
     : new DOMException("La solicitud fue cancelada.", "AbortError")
 }
 
-function parseResponse(response: Response): Promise<unknown> {
-  return response.text().then((responseText) => {
-    let payload: unknown = null
-    if (responseText) {
-      try {
-        payload = JSON.parse(responseText) as unknown
-      } catch {
-        payload = responseText
-      }
-    }
-
-    if (!response.ok) {
-      throw new ApiError(getErrorMessage(payload), response.status)
-    }
-
-    return response.status === 204 || payload === null ? undefined : payload
-  })
-}
-
-function requestKey(url: string, headers: Headers): string {
+function requestKey(path: string, headers: Headers): string {
   const normalizedHeaders = [...headers.entries()]
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([name, value]) => `${name}:${value}`)
     .join("\n")
-  return `${url}\n${normalizedHeaders}`
+  return `${API_BASE_URL}${path}\n${normalizedHeaders}`
+}
+
+function toAxiosHeaders(headers: Headers): Record<string, string> {
+  const result: Record<string, string> = {}
+  headers.forEach((value, name) => {
+    result[name] = value
+  })
+  return result
 }
 
 function createInFlightGet(
   key: string,
-  url: string,
-  init: RequestInit,
+  path: string,
   headers: Headers,
 ): InFlightGet {
   const controller = new AbortController()
@@ -78,14 +115,13 @@ function createInFlightGet(
     settled: false,
   }
 
-  entry.promise = fetch(url, {
-    ...init,
-    headers,
-    credentials: "include",
-    cache: "no-store",
-    signal: controller.signal,
-  })
-    .then(parseResponse)
+  entry.promise = apiClient
+    .get<unknown>(path, {
+      headers: toAxiosHeaders(headers),
+      signal: controller.signal,
+      withCredentials: true,
+    })
+    .then((response: AxiosResponse<unknown>) => response.data)
     .finally(() => {
       entry.settled = true
       if (inFlightGets.get(key) === entry) inFlightGets.delete(key)
@@ -97,7 +133,7 @@ function createInFlightGet(
 
 function subscribeToGet(
   entry: InFlightGet,
-  signal?: AbortSignal,
+  signal?: AbortSignal | null,
 ): Promise<unknown> {
   if (signal?.aborted) return Promise.reject(abortError(signal))
   entry.subscribers += 1
@@ -138,29 +174,31 @@ export async function apiRequest<T>(
   init: RequestInit = {},
 ): Promise<T> {
   if (init.signal?.aborted) throw abortError(init.signal)
+
+  const normalizedPath = normalizeApiPath(path)
   const headers = new Headers(init.headers)
   headers.set("Accept", "application/json")
   if (init.body && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json")
   }
 
-  const url = `${API_BASE_URL}${path}`
   const method = (init.method ?? "GET").toUpperCase()
   if (method === "GET") {
-    const { signal, ...requestInit } = init
-    const key = requestKey(url, headers)
+    const key = requestKey(normalizedPath, headers)
     let entry = inFlightGets.get(key)
     if (!entry || entry.controller.signal.aborted) {
-      entry = createInFlightGet(key, url, requestInit, headers)
+      entry = createInFlightGet(key, normalizedPath, headers)
     }
-    return (await subscribeToGet(entry, signal ?? undefined)) as T
+    return (await subscribeToGet(entry, init.signal)) as T
   }
 
-  const response = await fetch(url, {
-    ...init,
-    headers,
-    credentials: "include",
-    cache: "no-store",
+  const response = await apiClient.request<T>({
+    url: normalizedPath,
+    method,
+    data: init.body,
+    headers: toAxiosHeaders(headers),
+    signal: init.signal ?? undefined,
+    withCredentials: true,
   })
-  return (await parseResponse(response)) as T
+  return response.data
 }

@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCart } from "@/hooks/use-cart"
-import { useMenu } from "@/hooks/use-menu"
+import { usePublicMenu } from "@/hooks/use-public-menu"
 
 const currency = new Intl.NumberFormat("es-CO", {
   style: "currency",
@@ -51,7 +51,7 @@ export function MenuContent() {
     loading,
     error,
     refresh,
-  } = useMenu()
+  } = usePublicMenu()
   const { itemCount, subtotal, notice } = useCart()
   const categoryScrollerRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)

@@ -1,12 +1,17 @@
 export type ModifierType = "EXCLUSION" | "SAUCE" | "ADDON"
+export type PublicModifierType = ModifierType | "CHOICE"
 
 export interface ModifierOption {
   id: string
   groupId: string
   name: string
   price: number | string
+  extraPrice?: number | string
   isDefault: boolean
   isActive: boolean
+  ingredientId?: string | null
+  ingredient?: { id: string; name: string } | null
+  isRemovable?: boolean
 }
 
 export interface ModifierGroup {
@@ -17,7 +22,12 @@ export interface ModifierGroup {
   minSelect: number
   maxSelect: number | null
   displayOrder: number
+  isRequired?: boolean
   options: ModifierOption[]
+}
+
+export interface PublicModifierGroup extends Omit<ModifierGroup, "type"> {
+  type: PublicModifierType
 }
 
 export interface OrderModifierSnapshot {
@@ -29,6 +39,8 @@ export interface OrderModifierSnapshot {
 export interface ProductCustomization {
   removedOptionIds: string[]
   selectedOptionIds: string[]
+  selectedExtraIds: string[]
+  excludedIngredients: string[]
   modifiers: OrderModifierSnapshot
   notes: string
   unitPrice: number

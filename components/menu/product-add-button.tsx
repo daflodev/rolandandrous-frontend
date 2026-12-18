@@ -5,20 +5,23 @@ import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProductCustomizerModal } from "@/components/menu/product-customizer-modal"
 import { useCart } from "@/hooks/use-cart"
-import type { Product } from "@/types/product"
+import type { PublicMenuProduct } from "@/types/product"
 
 export function ProductAddButton({
   product,
   className,
 }: {
-  product: Product
+  product: PublicMenuProduct
   className?: string
 }) {
   const { addItem } = useCart()
   const [open, setOpen] = useState(false)
 
   function addPlainProduct() {
-    if (product.modifierGroups?.some((group) => group.options.length > 0)) {
+    if (
+      product.recipeItems.length > 0 ||
+      product.modifierGroups?.some((group) => group.options.length > 0)
+    ) {
       setOpen(true)
       return
     }

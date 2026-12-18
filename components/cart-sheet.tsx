@@ -1,7 +1,8 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useRef, useState, type ReactNode } from "react"
+import Link from "next/link"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import {
   Check,
   MapPin,
@@ -26,7 +27,8 @@ import { useCart } from "@/hooks/use-cart"
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote"
 import { ordersApi } from "@/lib/api/orders.api"
 import type { DeliveryType } from "@/types/delivery"
-import type { CreateOrderInput, Order } from "@/types/order"
+import type { PublicOrderStatus, CreatePublicOrderInput, PublicOrder } from "@/types/order"
+import type { PublicPaymentMethod } from "@/types/menu"
 
 const DeliveryMap = dynamic(() => import("@/components/checkout/delivery-map"), {
   ssr: false,
@@ -52,6 +54,18 @@ function normalizeCustomerPhone(phone: string): string | null {
   return /^3\d{9}$/.test(localPhone) ? localPhone : null
 }
 
+const statusLabels: Record<PublicOrderStatus, string> = {
+  pending: "Pendiente",
+  awaiting_confirmation: "Esperando confirmación de pago",
+  preparing: "En preparación",
+  ready: "Listo",
+  on_the_way: "En camino",
+  served: "Servido",
+  delivered: "Entregado",
+  completed: "Completado",
+  cancelled: "Cancelado",
+}
+
 export function CartSheet({ children }: { children: ReactNode }) {
   const {
     items,
@@ -62,6 +76,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
     deliveryType,
     setDeliveryType,
     deliveryBlocked,
+    restaurant,
     notice,
     clearNotice,
     updateQuantity,
@@ -79,13 +94,24 @@ export function CartSheet({ children }: { children: ReactNode }) {
   } = useDeliveryQuote()
   const [open, setOpen] = useState(false)
   const [customerName, setCustomerName] = useState("")
+  const [customerEmail, setCustomerEmail] = useState("")
+  const [paymentMethod, setPaymentMethod] = useState<PublicPaymentMethod | "">("")
   const [tableNumber, setTableNumber] = useState("")
   const [address, setAddress] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [orderError, setOrderError] = useState("")
   const [phoneError, setPhoneError] = useState("")
-  const [createdOrder, setCreatedOrder] = useState<Order | null>(null)
+  const [createdOrder, setCreatedOrder] = useState<PublicOrder | null>(null)
   const submissionLock = useRef(false)
+
+  useEffect(() => {
+    if (!restaurant) return
+    setPaymentMethod((current) =>
+      restaurant.paymentMethods.some((method) => method.value === current)
+        ? current
+        : restaurant.paymentMethods[0]?.value ?? "",
+    )
+  }, [restaurant])
 
   function chooseDeliveryType(value: DeliveryType) {
     if (!setDeliveryType(value)) return
@@ -96,11 +122,23 @@ export function CartSheet({ children }: { children: ReactNode }) {
   }
 
   async function selectCoordinates(latitude: number, longitude: number) {
-    await requestQuote({ latitude, longitude, address: address || undefined })
+    if (!restaurant) return
+    await requestQuote({
+      restaurantId: restaurant.id,
+      latitude,
+      longitude,
+      subtotal,
+      address: address || undefined,
+    })
   }
 
   async function getCurrentLocation() {
-    await requestCurrentLocation(address || undefined)
+    if (!restaurant) return
+    await requestCurrentLocation({
+      restaurantId: restaurant.id,
+      subtotal,
+      address: address || undefined,
+    })
   }
 
   async function submitOrder() {
@@ -113,18 +151,39 @@ export function CartSheet({ children }: { children: ReactNode }) {
       setOrderError("Completa tu nombre.")
       return
     }
+    if (!restaurant) {
+      setOrderError("No se pudo cargar la configuración del restaurante.")
+      return
+    }
 
     const hasPhone = Boolean(customerPhone.trim())
     const normalizedPhone = normalizeCustomerPhone(customerPhone)
     if (
-      (deliveryType === "DELIVERY" && !normalizedPhone) ||
+      (deliveryType !== "DINE_IN" && !normalizedPhone) ||
       (hasPhone && !normalizedPhone)
     ) {
       setPhoneError(
-        deliveryType === "DELIVERY" && !hasPhone
-          ? "El WhatsApp es obligatorio para los pedidos a domicilio."
+        deliveryType !== "DINE_IN" && !hasPhone
+          ? "El WhatsApp es obligatorio para los pedidos para llevar y a domicilio."
           : "Ingresa un celular colombiano válido de 10 dígitos que empiece por 3.",
       )
+      return
+    }
+    if (
+      deliveryType !== "DINE_IN" &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())
+    ) {
+      setOrderError("Ingresa un correo electrónico válido.")
+      return
+    }
+    if (
+      deliveryType !== "DINE_IN" &&
+      (!paymentMethod ||
+        !restaurant.paymentMethods.some(
+          (method) => method.value === paymentMethod,
+        ))
+    ) {
+      setOrderError("Selecciona un método de pago habilitado por el restaurante.")
       return
     }
 
@@ -133,22 +192,34 @@ export function CartSheet({ children }: { children: ReactNode }) {
     setOrderError("")
     setPhoneError("")
     try {
-      const input: CreateOrderInput = {
+      const input: CreatePublicOrderInput = {
+        restaurantId: restaurant.id,
         customerName: customerName.trim(),
-        customerPhone: normalizedPhone,
+        ...(normalizedPhone ? { customerPhone: normalizedPhone } : {}),
+        ...(deliveryType !== "DINE_IN"
+          ? { customerEmail: customerEmail.trim().toLowerCase() }
+          : {}),
         deliveryType,
+        ...(deliveryType !== "DINE_IN" && paymentMethod
+          ? { paymentMethod }
+          : {}),
         tableNumber:
           deliveryType === "DINE_IN" ? tableNumber.trim() || null : null,
         items: items.map((item) => ({
-          menuItemId: item.productId,
+          productId: item.productId,
           quantity: item.quantity,
-          removedOptionIds: item.removedOptionIds,
           selectedOptionIds: item.selectedOptionIds,
+          selectedExtraIds: item.selectedExtraIds,
+          excludedIngredients: item.excludedIngredients,
           notes: item.notes || undefined,
         })),
       }
 
       if (deliveryType === "DELIVERY") {
+        if (!restaurant.deliveryEnabled) {
+          setOrderError("El restaurante no tiene habilitado el servicio a domicilio.")
+          return
+        }
         if (deliveryBlocked) {
           setOrderError("Quita del carrito los platos que no admiten domicilio.")
           return
@@ -159,7 +230,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
         }
 
         const currentQuote = await requestQuote({
+          restaurantId: restaurant.id,
           ...coordinates,
+          subtotal,
           address: address.trim(),
         })
         if (!currentQuote) return
@@ -168,11 +241,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
         input.longitude = coordinates.longitude
       }
 
-      const order = await ordersApi.create(input)
-      setCreatedOrder({
-        ...order,
-        customerPhone: order.customerPhone ?? normalizedPhone,
-      })
+      const order = await ordersApi.createPublic(
+        input,
+        restaurant.paymentMethods.map((method) => method.value),
+      )
+      setCreatedOrder(order)
       clearCart()
       clearQuote()
       setCustomerName("")
@@ -195,6 +268,18 @@ export function CartSheet({ children }: { children: ReactNode }) {
     if (!nextOpen) setCreatedOrder(null)
   }
 
+  const displayOrderNumber = createdOrder
+    ? createdOrder.displayOrderNumber ?? createdOrder.orderNumber
+    : ""
+  const paymentMethodLabel = createdOrder?.paymentMethod
+    ? restaurant?.paymentMethods.find(
+        (method) => method.value === createdOrder.paymentMethod,
+      )?.label ?? createdOrder.paymentMethod
+    : "No aplica"
+  const trackingHref = createdOrder?.trackingToken
+    ? `/pedido?trackingToken=${encodeURIComponent(createdOrder.trackingToken)}`
+    : null
+
   return (
     <Sheet open={open} onOpenChange={closeSheet}>
       <SheetTrigger asChild>{children}</SheetTrigger>
@@ -215,10 +300,48 @@ export function CartSheet({ children }: { children: ReactNode }) {
             <p className="text-sm text-stone-600">
               Tu número de pedido es{" "}
               <span className="font-medium text-rose-700">
-                #{createdOrder.orderNumber ?? createdOrder.id.slice(0, 8)}
+                #{displayOrderNumber}
               </span>
               .
             </p>
+            <div className="w-full space-y-3 text-left">
+              <div className="flex justify-between text-sm">
+                <span className="text-stone-600">Estado del pedido</span>
+                <span>{statusLabels[createdOrder.status]}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-stone-600">Método de pago</span>
+                <span>{paymentMethodLabel}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-stone-600">Estado del pago</span>
+                <span>
+                  {createdOrder.is_paid
+                    ? "Pagado"
+                    : createdOrder.paymentMethod === "CASH"
+                      ? "Pendiente de cobro"
+                      : "Pendiente de confirmación"}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-stone-600">Subtotal</span>
+                <span>{currency.format(createdOrder.subtotal)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-stone-600">Impuestos</span>
+                <span>{currency.format(createdOrder.tax)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-stone-600">Domicilio</span>
+                <span>{currency.format(createdOrder.deliveryFee)}</span>
+              </div>
+              <div className="flex justify-between border-t border-stone-200 pt-3 font-semibold">
+                <span>Total</span>
+                <span className="text-rose-700">
+                  {currency.format(createdOrder.total_amount)}
+                </span>
+              </div>
+            </div>
             {createdOrder.customerPhone ? (
               <p
                 role="status"
@@ -227,9 +350,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
               >
                 <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
                 <span>
-                  Enviamos la confirmación y el resumen completo de tu pedido #
-                  {createdOrder.orderNumber ?? createdOrder.id.slice(0, 8)} a
-                  tu WhatsApp ({createdOrder.customerPhone}).
+                  Registramos tu teléfono ({createdOrder.customerPhone}). Si el
+                  canal de WhatsApp del restaurante está habilitado, recibirás
+                  allí la confirmación de tu pedido.
                 </span>
               </p>
             ) : (
@@ -237,9 +360,18 @@ export function CartSheet({ children }: { children: ReactNode }) {
                 role="status"
                 className="rounded-lg border border-stone-200 bg-stone-50 p-4 text-sm text-stone-600"
               >
-                Tu pedido se registró sin WhatsApp. Tu número de pedido es #
-                {createdOrder.orderNumber ?? createdOrder.id.slice(0, 8)}.
+                Tu pedido se registró sin teléfono de contacto para WhatsApp.
               </p>
+            )}
+            {createdOrder.paymentMethod !== "CASH" && !createdOrder.is_paid && (
+              <p role="status" className="text-sm text-stone-600">
+                Esperando confirmación de pago.
+              </p>
+            )}
+            {trackingHref && (
+              <Button asChild className="mt-2 min-h-[44px] w-full">
+                <Link href={trackingHref}>Seguir pedido</Link>
+              </Button>
             )}
             <Button className="mt-2 min-h-[44px] w-full" onClick={() => closeSheet(false)}>
               Continuar
@@ -307,7 +439,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
                             variant="outline"
                             size="icon"
                             aria-label={`Aumentar cantidad de ${item.name}`}
-                            disabled={item.quantity >= item.maxQuantityPerOrder}
+                            disabled={
+                              item.maxQuantityPerOrder !== null &&
+                              item.quantity >= item.maxQuantityPerOrder
+                            }
                             className="min-h-[44px] min-w-[44px] border-stone-200 bg-transparent"
                             onClick={() =>
                               updateQuantity(item.cartItemKey, item.quantity + 1)
@@ -358,8 +493,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
                         inputMode="tel"
                         autoComplete="tel"
                         name="customerPhone"
-                        required={deliveryType === "DELIVERY"}
-                        aria-required={deliveryType === "DELIVERY"}
+                        required={deliveryType !== "DINE_IN"}
+                        aria-required={deliveryType !== "DINE_IN"}
                         aria-invalid={Boolean(phoneError)}
                         aria-describedby={phoneError ? "customer-phone-error" : undefined}
                         maxLength={32}
@@ -370,15 +505,14 @@ export function CartSheet({ children }: { children: ReactNode }) {
                         }}
                         className="min-h-11 w-full rounded-md border border-stone-200 bg-stone-100 px-3 text-base text-zinc-900 outline-none focus:border-rose-500/50"
                       />
-                      {deliveryType !== "DELIVERY" && (
+                      {deliveryType === "DINE_IN" && (
                         <p className="text-xs leading-relaxed text-stone-600">
-                          Opcional: ingresa tu WhatsApp para recibir tu número
-                          de pedido y resumen
+                          Opcional para pedidos en mesa.
                         </p>
                       )}
-                      {deliveryType === "DELIVERY" && (
+                      {deliveryType !== "DINE_IN" && (
                         <p className="text-xs text-stone-600">
-                          Obligatorio para recibir la confirmación de tu domicilio.
+                          Obligatorio para pedidos para llevar y a domicilio.
                         </p>
                       )}
                       {phoneError && (
@@ -387,6 +521,49 @@ export function CartSheet({ children }: { children: ReactNode }) {
                         </p>
                       )}
                     </label>
+                    {deliveryType !== "DINE_IN" && (
+                      <>
+                        <label className="block space-y-1.5 text-sm text-stone-600">
+                          Correo electrónico
+                          <input
+                            type="email"
+                            autoComplete="email"
+                            name="customerEmail"
+                            required
+                            maxLength={254}
+                            value={customerEmail}
+                            onChange={(event) => setCustomerEmail(event.target.value)}
+                            className="min-h-11 w-full rounded-md border border-stone-200 bg-stone-100 px-3 text-base text-zinc-900 outline-none focus:border-rose-500/50"
+                          />
+                        </label>
+                        <label className="block space-y-1.5 text-sm text-stone-600">
+                          Método de pago
+                          <select
+                            name="paymentMethod"
+                            required
+                            value={paymentMethod}
+                            onChange={(event) =>
+                              setPaymentMethod(
+                                event.target.value as PublicPaymentMethod | "",
+                              )
+                            }
+                            className="min-h-11 w-full rounded-md border border-stone-200 bg-stone-100 px-3 text-base text-zinc-900 outline-none focus:border-rose-500/50"
+                          >
+                            <option value="">Selecciona un método</option>
+                            {restaurant?.paymentMethods.map((method) => (
+                              <option key={method.value} value={method.value}>
+                                {method.label}
+                              </option>
+                            ))}
+                          </select>
+                          {restaurant?.paymentMethods.length === 0 && (
+                            <p className="text-xs text-stone-600">
+                              El restaurante no tiene métodos de pago habilitados.
+                            </p>
+                          )}
+                        </label>
+                      </>
+                    )}
                   </section>
 
                   <section className="space-y-3">
@@ -425,10 +602,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     </div>
                     {deliveryType === "DINE_IN" && (
                       <label className="block space-y-1.5 text-sm text-stone-600">
-                        Número de mesa (opcional)
+                        Número de mesa
                         <input
                           type="text"
                           inputMode="numeric"
+                          required
                           maxLength={20}
                           value={tableNumber}
                           onChange={(event) => setTableNumber(event.target.value)}
@@ -436,7 +614,13 @@ export function CartSheet({ children }: { children: ReactNode }) {
                         />
                       </label>
                     )}
-                    {deliveryBlocked && (
+                    {!restaurant?.deliveryEnabled && (
+                      <p className="text-sm text-amber-700">
+                        El restaurante no tiene habilitado el servicio a domicilio.
+                      </p>
+                    )}
+                    {restaurant?.deliveryEnabled &&
+                      items.some((item) => !item.deliveryAvailable) && (
                       <p className="text-sm text-amber-700">
                         Hay platos de este pedido que solo están disponibles para recoger.
                       </p>
@@ -490,11 +674,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
                           </div>
                           <div className="mt-2 flex justify-between gap-4">
                             <span className="text-stone-600">Domicilio</span>
-                            <span className="text-rose-700">{currency.format(quote.fee)}</span>
+                            <span className="text-rose-700">{currency.format(quote.deliveryFee)}</span>
                           </div>
-                          {quote.estimatedDurationMinutes !== null && (
+                          {quote.freeDelivery && (
                             <p className="mt-2 text-xs text-stone-600">
-                              Tiempo estimado: {quote.estimatedDurationMinutes} min
+                              Tu domicilio es gratis para este pedido.
                             </p>
                           )}
                         </div>
@@ -514,13 +698,13 @@ export function CartSheet({ children }: { children: ReactNode }) {
                 {deliveryType === "DELIVERY" && quote && (
                   <div className="flex justify-between text-sm">
                     <span className="text-stone-600">Domicilio · {quote.distanceKm.toFixed(2)} km</span>
-                    <span>{currency.format(quote.fee)}</span>
+                    <span>{currency.format(quote.deliveryFee)}</span>
                   </div>
                 )}
                 <div className="flex justify-between border-t border-stone-200 pt-3 font-semibold">
                   <span>Total estimado</span>
                   <span className="text-rose-700">
-                    {currency.format(subtotal + (deliveryType === "DELIVERY" ? quote?.fee ?? 0 : 0))}
+                    {currency.format(subtotal + (deliveryType === "DELIVERY" ? quote?.deliveryFee ?? 0 : 0))}
                   </span>
                 </div>
                 {orderError && (

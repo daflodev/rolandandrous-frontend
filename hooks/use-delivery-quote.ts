@@ -46,7 +46,7 @@ export function useDeliveryQuote() {
   }
 
   async function requestCurrentLocation(
-    address?: string,
+    context: Omit<DeliveryQuoteInput, "latitude" | "longitude">,
   ): Promise<DeliveryQuote | null> {
     if (!navigator.geolocation) {
       const message = "Este dispositivo no permite obtener la ubicación actual."
@@ -70,9 +70,9 @@ export function useDeliveryQuote() {
     if (!position) return null
 
     return requestQuote({
+      ...context,
       latitude: position.coords.latitude,
       longitude: position.coords.longitude,
-      address,
     })
   }
 

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { ProductAddButton } from "@/components/menu/product-add-button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCart } from "@/hooks/use-cart"
-import { useMenu } from "@/hooks/use-menu"
+import { usePublicMenu } from "@/hooks/use-public-menu"
 
 const currency = new Intl.NumberFormat("es-CO", {
   style: "currency",
@@ -16,7 +16,7 @@ const currency = new Intl.NumberFormat("es-CO", {
 })
 
 export function FeaturedDishes() {
-  const { allProducts, loading } = useMenu()
+  const { allProducts, loading } = usePublicMenu()
   const { notice } = useCart()
   const dishes = allProducts.slice(0, 3)
 

@@ -1,5 +1,5 @@
 import type { Category } from "./category"
-import type { ModifierGroup } from "./modifier"
+import type { ModifierGroup, PublicModifierGroup } from "./modifier"
 
 export type { Category } from "./category"
 
@@ -22,6 +22,39 @@ export interface Product {
   modifierGroups?: ModifierGroup[]
   createdAt: string
   updatedAt: string
+}
+
+export interface PublicRecipeItem {
+  id: string
+  ingredientId: string
+  isRemovable: true
+  ingredient: {
+    id: string
+    name: string
+    unitMeasure?: string | null
+  }
+}
+
+export interface PublicMenuProduct
+  extends Omit<Product, "maxQuantityPerOrder" | "modifierGroups"> {
+  stock_quantity: number
+  trackStock: boolean
+  maxQuantityPerOrder: number | null
+  recipeItems: PublicRecipeItem[]
+  modifierGroups?: PublicModifierGroup[]
+}
+
+export function getProductQuantityLimit(
+  product: Pick<
+    PublicMenuProduct,
+    "stock_quantity" | "trackStock" | "maxQuantityPerOrder"
+  >,
+): number | null {
+  const limits = [
+    product.maxQuantityPerOrder,
+    product.trackStock ? product.stock_quantity : null,
+  ].filter((limit): limit is number => limit !== null)
+  return limits.length > 0 ? Math.min(...limits) : null
 }
 
 export interface CreateProductInput {

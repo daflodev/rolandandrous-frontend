@@ -5,7 +5,12 @@ export const deliveryApi = {
   quote(input: DeliveryQuoteInput) {
     return apiRequest<DeliveryQuote>("/delivery/quote", {
       method: "POST",
-      body: JSON.stringify(input),
+      body: JSON.stringify({
+        restaurantId: input.restaurantId,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        subtotal: input.subtotal,
+      }),
     })
   },
 }

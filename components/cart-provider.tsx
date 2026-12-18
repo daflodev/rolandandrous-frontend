@@ -7,9 +7,11 @@ import {
   useState,
   type ReactNode,
 } from "react"
+import { menuApi } from "@/lib/api/menu.api"
 import type { CartContextValue, CartItem } from "@/types/cart"
 import type { DeliveryType } from "@/types/delivery"
-import type { Product } from "@/types/product"
+import type { PublicRestaurant } from "@/types/menu"
+import { getProductQuantityLimit, type PublicMenuProduct } from "@/types/product"
 import type { ProductCustomization } from "@/types/modifier"
 
 export const CartContext = createContext<CartContextValue | null>(null)
@@ -20,11 +22,15 @@ function cartKey(
   productId: string,
   removedOptionIds: string[],
   selectedOptionIds: string[],
+  selectedExtraIds: string[],
+  excludedIngredients: string[],
   notes: string,
 ) {
   return `${productId}:${JSON.stringify([
     [...removedOptionIds].sort(),
     [...selectedOptionIds].sort(),
+    [...selectedExtraIds].sort(),
+    [...excludedIngredients].sort(),
     notes.trim(),
   ])}`
 }
@@ -41,7 +47,8 @@ function isCartItem(value: unknown): value is CartItem {
     typeof item.name === "string" &&
     typeof item.price === "number" &&
     typeof item.quantity === "number" &&
-    typeof item.maxQuantityPerOrder === "number" &&
+    (typeof item.maxQuantityPerOrder === "number" ||
+      item.maxQuantityPerOrder === null) &&
     typeof item.deliveryAvailable === "boolean" &&
     (typeof item.imageUrl === "string" || item.imageUrl === null)
   )
@@ -51,6 +58,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [customerPhone, setCustomerPhoneState] = useState("")
   const [deliveryType, setDeliveryTypeState] = useState<DeliveryType>("PICKUP")
+  const [restaurant, setRestaurant] = useState<PublicRestaurant | null>(null)
   const [notice, setNotice] = useState("")
   const [hydrated, setHydrated] = useState(false)
 
@@ -71,14 +79,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
               const normalized = item as CartItem
               const removedOptionIds = normalized.removedOptionIds ?? []
               const selectedOptionIds = normalized.selectedOptionIds ?? []
+              const selectedExtraIds = normalized.selectedExtraIds ?? []
+              const excludedIngredients = normalized.excludedIngredients ?? []
               const notes = normalized.notes ?? ""
               return {
                 ...normalized,
-                cartItemKey:
-                  normalized.cartItemKey ??
-                  cartKey(normalized.productId, removedOptionIds, selectedOptionIds, notes),
+                cartItemKey: cartKey(
+                  normalized.productId,
+                  removedOptionIds,
+                  selectedOptionIds,
+                  selectedExtraIds,
+                  excludedIngredients,
+                  notes,
+                ),
                 removedOptionIds,
                 selectedOptionIds,
+                selectedExtraIds,
+                excludedIngredients,
                 modifiers: normalized.modifiers ?? emptyModifiers(),
                 notes,
               }
@@ -91,7 +108,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
           throw new Error("Los datos guardados del carrito no tienen un formato válido.")
         }
       }
-
     } catch (error) {
       console.error("No se pudo restaurar el carrito local.", error)
       setNotice("No fue posible restaurar el carrito guardado.")
@@ -101,6 +117,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (phoneFromWhatsApp) setCustomerPhoneState(phoneFromWhatsApp)
     setHydrated(true)
   }, [])
+
+  useEffect(() => {
+    if (items.length === 0 || restaurant) return
+    let active = true
+    void menuApi
+      .full()
+      .then(({ restaurant: publicRestaurant }) => {
+        if (active) setRestaurant(publicRestaurant)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        console.error("No se pudo cargar la configuración pública del restaurante.", error)
+        setNotice("No se pudo cargar la configuración del restaurante para el checkout.")
+      })
+    return () => {
+      active = false
+    }
+  }, [items.length, restaurant])
 
   useEffect(() => {
     if (!hydrated) return
@@ -116,8 +150,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [customerPhone, hydrated, items])
 
   const deliveryBlocked = useMemo(
-    () => items.some((item) => !item.deliveryAvailable),
-    [items],
+    () =>
+      !restaurant?.deliveryEnabled ||
+      items.some((item) => !item.deliveryAvailable),
+    [items, restaurant],
   )
   const itemCount = useMemo(
     () => items.reduce((count, item) => count + item.quantity, 0),
@@ -129,20 +165,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
   )
 
   function addItem(
-    product: Product,
+    product: PublicMenuProduct,
     customization?: ProductCustomization,
     quantity = 1,
   ) {
-    const limit = Math.min(product.stock, product.maxQuantityPerOrder)
+    const limit = getProductQuantityLimit(product)
     const removedOptionIds = customization?.removedOptionIds ?? []
     const selectedOptionIds = customization?.selectedOptionIds ?? []
+    const selectedExtraIds = customization?.selectedExtraIds ?? []
+    const excludedIngredients = customization?.excludedIngredients ?? []
     const notes = customization?.notes ?? ""
-    const key = cartKey(product.id, removedOptionIds, selectedOptionIds, notes)
-    const existing = items.find((item) => item.cartItemKey === key)
+    const key = cartKey(
+      product.id,
+      removedOptionIds,
+      selectedOptionIds,
+      selectedExtraIds,
+      excludedIngredients,
+      notes,
+    )
+    const totalForProduct = items
+      .filter((item) => item.productId === product.id)
+      .reduce((total, item) => total + item.quantity, 0)
     if (
       !Number.isInteger(quantity) ||
       quantity < 1 ||
-      (existing?.quantity ?? 0) + quantity > limit
+      (limit !== null && totalForProduct + quantity > limit)
     ) {
       setNotice(`Alcanzaste el máximo permitido para ${product.name}.`)
       return false
@@ -171,6 +218,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
           deliveryAvailable: product.deliveryAvailable,
           removedOptionIds,
           selectedOptionIds,
+          selectedExtraIds,
+          excludedIngredients,
           modifiers,
           notes,
         },
@@ -187,20 +236,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setItems((current) => current.filter((entry) => entry.cartItemKey !== cartItemKey))
       return
     }
-    if (quantity > item.maxQuantityPerOrder) {
-      setNotice(`El máximo permitido para ${item.name} es ${item.maxQuantityPerOrder}.`)
+
+    const otherProductQuantity = items
+      .filter(
+        (entry) =>
+          entry.productId === item.productId && entry.cartItemKey !== cartItemKey,
+      )
+      .reduce((total, entry) => total + entry.quantity, 0)
+    const availableQuantity =
+      item.maxQuantityPerOrder === null
+        ? quantity
+        : Math.max(0, item.maxQuantityPerOrder - otherProductQuantity)
+    const nextQuantity = Math.min(quantity, availableQuantity)
+    if (quantity > nextQuantity) {
+      setNotice(
+        `El máximo permitido para ${item.name} es ${item.maxQuantityPerOrder}.`,
+      )
     }
     setItems((current) =>
       current.map((entry) =>
         entry.cartItemKey === cartItemKey
-          ? { ...entry, quantity: Math.min(quantity, entry.maxQuantityPerOrder) }
+          ? { ...entry, quantity: nextQuantity }
           : entry,
       ),
     )
   }
 
   function setDeliveryType(type: DeliveryType) {
-    if (type === "DELIVERY" && deliveryBlocked) {
+    if (type === "DELIVERY" && !restaurant?.deliveryEnabled) {
+      setNotice("El restaurante no tiene habilitado el servicio a domicilio.")
+      return false
+    }
+    if (type === "DELIVERY" && items.some((item) => !item.deliveryAvailable)) {
       setNotice("Hay platos del carrito que no están disponibles para domicilio.")
       return false
     }
@@ -231,6 +298,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     deliveryType,
     deliveryBlocked,
     notice,
+    restaurant,
+    setRestaurant,
     setCustomerPhone,
     setDeliveryType,
     addItem,

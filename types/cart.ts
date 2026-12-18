@@ -1,6 +1,7 @@
 import type { DeliveryType } from "./delivery"
 import type { OrderModifierSnapshot, ProductCustomization } from "./modifier"
-import type { Product } from "./product"
+import type { PublicMenuProduct } from "./product"
+import type { PublicRestaurant } from "./menu"
 
 export interface CartItem {
   cartItemKey: string
@@ -9,10 +10,12 @@ export interface CartItem {
   price: number
   imageUrl: string | null
   quantity: number
-  maxQuantityPerOrder: number
+  maxQuantityPerOrder: number | null
   deliveryAvailable: boolean
   removedOptionIds: string[]
   selectedOptionIds: string[]
+  selectedExtraIds: string[]
+  excludedIngredients: string[]
   modifiers: OrderModifierSnapshot
   notes: string
 }
@@ -25,10 +28,12 @@ export interface CartContextValue {
   deliveryType: DeliveryType
   deliveryBlocked: boolean
   notice: string
+  restaurant: PublicRestaurant | null
+  setRestaurant: (restaurant: PublicRestaurant) => void
   setCustomerPhone: (phone: string) => void
   setDeliveryType: (type: DeliveryType) => boolean
   addItem: (
-    product: Product,
+    product: PublicMenuProduct,
     customization?: ProductCustomization,
     quantity?: number,
   ) => boolean
