@@ -9,6 +9,7 @@ import {
   useState,
   type WheelEvent as ReactWheelEvent,
 } from "react"
+import { AnimatePresence, motion } from "framer-motion"
 import {
   AlertCircle,
   ChevronLeft,
@@ -34,12 +35,35 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCart } from "@/hooks/use-cart"
 import { usePublicMenu } from "@/hooks/use-public-menu"
+import {
+  getProductQuantityLimit,
+  type PublicMenuProduct,
+} from "@/types/product"
 
 const currency = new Intl.NumberFormat("es-CO", {
   style: "currency",
   currency: "COP",
   maximumFractionDigits: 0,
 })
+
+function getRestrictionLabels(product: PublicMenuProduct) {
+  const labels: string[] = []
+  const quantityLimit = getProductQuantityLimit(product)
+  const availableFrom = product.availableFrom?.slice(0, 5)
+  const availableTo = product.availableTo?.slice(0, 5)
+
+  if (quantityLimit !== null) labels.push(`Máx. ${quantityLimit}`)
+  if (!product.deliveryAvailable) labels.push("Solo recogida")
+  if (availableFrom && availableTo) {
+    labels.push(`Horario ${availableFrom}–${availableTo}`)
+  } else if (availableFrom) {
+    labels.push(`Desde ${availableFrom}`)
+  } else if (availableTo) {
+    labels.push(`Hasta ${availableTo}`)
+  }
+
+  return labels
+}
 
 export function MenuContent() {
   const {
@@ -140,10 +164,10 @@ export function MenuContent() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] pb-24 md:pb-16">
+    <div className="min-h-screen bg-[#121214] pb-24 md:pb-16">
       <section
         aria-label="Categorías del menú"
-        className="sticky top-0 z-30 w-full border-b border-[#E7E5E0] bg-white"
+        className="sticky top-0 z-30 w-full border-b border-[#2D2D33] bg-[#19191D]"
       >
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-start gap-2 px-3 sm:px-6">
           <CategoryPicker
@@ -156,7 +180,7 @@ export function MenuContent() {
             onPopoverOpenChange={setCategoryPopoverOpen}
           />
 
-          <div aria-hidden="true" className="h-5 w-px shrink-0 bg-[#E7E5E0]" />
+          <div aria-hidden="true" className="h-5 w-px shrink-0 bg-[#2D2D33]" />
 
           <div className="relative flex min-w-0 flex-1 items-center">
             <div
@@ -184,7 +208,7 @@ export function MenuContent() {
                 type="button"
                 variant="outline"
                 aria-label="Desplazar categorías a la izquierda"
-                className="absolute left-0 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border-[#E7E5E0] bg-white p-0 text-zinc-900 shadow-sm md:flex"
+                className="absolute left-0 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-[#2D2D33] bg-[#212126] p-0 text-[#ECE8E1] md:flex"
                 onClick={() => scrollCategories(-1)}
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -196,7 +220,7 @@ export function MenuContent() {
                 type="button"
                 variant="outline"
                 aria-label="Desplazar categorías a la derecha"
-                className="absolute right-0 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border-[#E7E5E0] bg-white p-0 text-zinc-900 shadow-sm md:flex"
+                className="absolute right-0 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-[#2D2D33] bg-[#212126] p-0 text-[#ECE8E1] md:flex"
                 onClick={() => scrollCategories(1)}
               >
                 <ChevronRight className="h-4 w-4" />
@@ -206,7 +230,7 @@ export function MenuContent() {
             {canScrollRight && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent md:hidden"
+                className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#19191D] to-transparent md:hidden"
               />
             )}
           </div>
@@ -214,14 +238,14 @@ export function MenuContent() {
       </section>
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
-        <header className="mb-7 pt-8 text-center sm:mb-10 sm:pt-12">
-          <p className="mb-3 text-[10px] uppercase tracking-[0.22em] text-rose-700 sm:text-xs">
+        <header className="mb-7 pt-8 sm:mb-10 sm:pt-12">
+          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#D87F7F] sm:text-xs">
             Una selección de la casa
           </p>
-          <h1 className="font-serif text-4xl font-medium tracking-tight text-zinc-900 sm:text-5xl md:text-6xl">
-            Nuestro <span className="text-rose-600">Menú</span>
+          <h1 className="font-display text-5xl font-bold uppercase leading-[0.94] tracking-tight text-[#ECE8E1] sm:text-6xl md:text-7xl">
+            Nuestro menú
           </h1>
-          <p className="mt-3 text-base text-stone-600 sm:text-lg">
+          <p className="mt-3 max-w-xl text-base text-[#9E9890] sm:text-lg">
             Sabores preparados al momento con ingredientes seleccionados.
           </p>
         </header>
@@ -229,7 +253,7 @@ export function MenuContent() {
         {notice && (
           <p
             role="status"
-            className="mx-auto mb-5 max-w-2xl rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+            className="mx-auto mb-5 max-w-2xl rounded-sm border border-[rgba(184,134,59,0.35)] bg-[rgba(184,134,59,0.14)] px-4 py-3 text-sm text-[#B8863B]"
           >
             {notice}
           </p>
@@ -238,14 +262,14 @@ export function MenuContent() {
         {error && (
           <div
             role="alert"
-            className="mx-auto mb-6 flex max-w-2xl flex-col items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-5 text-center sm:flex-row sm:text-left"
+            className="mx-auto mb-6 flex max-w-2xl flex-col items-center gap-3 rounded-sm border border-[rgba(168,50,50,0.35)] bg-[rgba(168,50,50,0.14)] p-5 text-center sm:flex-row sm:text-left"
           >
-            <AlertCircle className="h-5 w-5 shrink-0 text-rose-700" />
-            <p className="flex-1 text-sm text-rose-700">{error}</p>
+            <AlertCircle className="h-5 w-5 shrink-0 text-[#D87F7F]" />
+            <p className="flex-1 text-sm text-[#D87F7F]">{error}</p>
             <Button
               type="button"
               variant="outline"
-              className="min-h-[44px] border-stone-200 bg-transparent"
+              className="min-h-[44px] border-[#2D2D33] bg-transparent text-[#ECE8E1] hover:bg-[#212126]"
               onClick={() => void refresh()}
             >
               Reintentar
@@ -261,7 +285,7 @@ export function MenuContent() {
             {Array.from({ length: 6 }, (_, index) => (
               <article
                 key={`menu-skeleton-${index}`}
-                className="flex gap-3 rounded-xl border border-[#E7E5E0] bg-white p-3 shadow-sm sm:flex-col sm:p-4"
+                className="flex gap-3 rounded-sm border border-[#2D2D33] bg-[#19191D] p-3 sm:flex-col sm:p-4"
               >
                 <Skeleton className="h-24 w-24 shrink-0 rounded-lg sm:aspect-[4/3] sm:h-auto sm:w-full" />
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
@@ -280,21 +304,43 @@ export function MenuContent() {
             ))}
           </div>
         ) : !error && products.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-16 text-stone-600">
-            <Utensils className="h-8 w-8 text-rose-700/70" />
+          <div className="flex flex-col items-center gap-3 py-16 text-[#9E9890]">
+            <Utensils className="h-8 w-8 text-[#5A5550]" />
             <p>No hay platos disponibles en esta categoría.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-            {products.map((product) => (
-              <article
+          <motion.div layout className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            <AnimatePresence initial={false} mode="popLayout">
+            {products.map((product, index) => {
+              const restrictions = getRestrictionLabels(product)
+              return (
+              <motion.article
                 key={product.id}
-                className="flex h-full gap-3 rounded-xl border border-[#E7E5E0] bg-white p-3 shadow-sm transition-all duration-300 ease-out hover:border-rose-200 sm:flex-col sm:p-4"
+                layout
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{
+                  duration: 0.28,
+                  delay: index * 0.035,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                whileHover={{ y: -2 }}
+                className="group flex h-full gap-3 rounded-sm border border-[#2D2D33] bg-[#19191D] p-3 hover:border-[rgba(168,50,50,0.45)] sm:flex-col sm:p-4"
               >
                 <div
-                  className={`relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-[#E7E5E0] sm:h-auto sm:w-full sm:aspect-[4/3] ${
-                    product.imageUrl?.trim() ? "bg-stone-100" : "bg-[#F3F1EC]"
+                  className={`relative h-24 w-24 shrink-0 overflow-hidden rounded-sm border border-[#2D2D33] sm:h-auto sm:w-full sm:aspect-[4/3] ${
+                    product.imageUrl?.trim() ? "bg-[#212126]" : "bg-[#212126]"
                   }`}
+                  style={
+                    product.imageUrl?.trim()
+                      ? undefined
+                      : {
+                          backgroundImage:
+                            "radial-gradient(rgba(236,232,225,0.035) 1px, transparent 1px)",
+                          backgroundSize: "8px 8px",
+                        }
+                  }
                 >
                   {product.imageUrl?.trim() ? (
                     <Image
@@ -303,65 +349,103 @@ export function MenuContent() {
                       fill
                       unoptimized
                       sizes="(max-width: 639px) 96px, (max-width: 1023px) 50vw, 33vw"
-                      className="object-cover"
+                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <Utensils className="h-7 w-7 text-rose-700/60" />
+                    <div className="flex h-full flex-col items-center justify-center gap-1.5 text-[#5A5550]">
+                      <Utensils className="h-7 w-7" strokeWidth={1.5} />
+                      <span className="text-[9px] uppercase tracking-[0.16em] text-[#9E9890]">
+                        {product.category?.name ?? "Especialidad"}
+                      </span>
                     </div>
                   )}
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 sm:gap-4">
                   <div className="min-w-0">
-                    <p className="mb-1 truncate text-[10px] uppercase tracking-[0.18em] text-rose-700">
+                    <p className="mb-1 truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D87F7F]">
                       {product.category?.name ?? "Especialidad"}
                     </p>
-                    <h2 className="line-clamp-2 font-serif text-base font-medium text-zinc-900 sm:text-lg">
+                    <h2 className="line-clamp-2 font-display text-lg font-semibold uppercase text-[#ECE8E1] sm:text-xl">
                       {product.name}
                     </h2>
                     {product.description && (
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-600 sm:text-sm md:line-clamp-none">
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#9E9890] sm:text-sm md:line-clamp-none">
                         {product.description}
                       </p>
                     )}
                   </div>
 
+                  {restrictions.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {restrictions.map((restriction) => (
+                        <span
+                          key={restriction}
+                          className="rounded-sm border border-[#3A3A42] bg-[#212126] px-2 py-1 text-[10px] uppercase tracking-[0.08em] text-[#9E9890]"
+                        >
+                          {restriction}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-serif text-base font-medium tracking-wide text-rose-700 sm:text-lg">
+                    <span className="font-sans text-base font-bold tabular-nums text-[#ECE8E1] sm:text-lg">
                       {currency.format(product.price)}
                     </span>
                     <ProductAddButton
                       product={product}
-                      className="min-h-[44px] min-w-[44px] border border-rose-200 bg-rose-600 px-3 text-rose-50 hover:border-rose-400/60 hover:bg-rose-500"
+                      className="min-h-[44px] border border-[#A83232] bg-[#A83232] px-3 text-[#ECE8E1] hover:border-[#922B2B] hover:bg-[#922B2B]"
                     />
                   </div>
                 </div>
-              </article>
-            ))}
-          </div>
+              </motion.article>
+              )
+            })}
+            </AnimatePresence>
+          </motion.div>
         )}
       </main>
 
+      <AnimatePresence initial={false}>
       {itemCount > 0 && (
-        <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[#E7E5E0] bg-white/95 px-4 pt-3 shadow-[0_-8px_24px_rgba(24,24,27,0.08)] backdrop-blur-md md:inset-x-auto md:bottom-6 md:left-1/2 md:w-full md:max-w-md md:-translate-x-1/2 md:rounded-2xl md:border md:px-0 md:pt-0 md:pb-0 md:shadow-xl">
+        <motion.div
+          key="floating-cart"
+          initial={{ opacity: 0, y: 72 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 72 }}
+          transition={{ type: "spring", stiffness: 340, damping: 30 }}
+          className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(168,50,50,0.45)] bg-[#19191D]/95 px-4 pt-3 backdrop-blur-md md:inset-x-auto md:bottom-6 md:left-1/2 md:w-full md:max-w-md md:-translate-x-1/2 md:rounded-sm md:border md:px-0 md:pt-0 md:pb-0"
+        >
           <CartSheet>
             <Button
               type="button"
               aria-label={`Abrir carrito con ${itemCount} productos`}
-              className="min-h-[56px] w-full justify-between border border-rose-200 bg-white px-4 text-zinc-900 hover:bg-rose-50 md:rounded-2xl"
+              className="min-h-[56px] w-full justify-between border border-[#A83232] bg-[#A83232] px-4 text-[#ECE8E1] hover:bg-[#922B2B] md:rounded-sm"
             >
               <span className="flex items-center gap-2">
-                <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-rose-600 px-2 text-xs text-white">
+                <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-[#212126] px-2 text-xs text-[#ECE8E1]">
                   {itemCount}
                 </span>
-                <span>Ver carrito</span>
+                <span className="font-display uppercase tracking-[0.08em]">Ver pedido</span>
               </span>
-              <span className="font-serif text-rose-700">{currency.format(subtotal)}</span>
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={subtotal}
+                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="font-sans font-bold tabular-nums text-[#ECE8E1]"
+                >
+                  {currency.format(subtotal)}
+                </motion.span>
+              </AnimatePresence>
             </Button>
           </CartSheet>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -387,10 +471,10 @@ function CategoryPicker({
     <Button
       type="button"
       variant="outline"
-      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#E7E5E0] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold text-[#18181B] shadow-none"
+      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-sm border border-[#2D2D33] bg-[#212126] px-3 py-1.5 text-xs font-semibold text-[#ECE8E1] shadow-none"
       aria-label="Abrir categorías"
     >
-      <LayoutGrid className="h-4 w-4 text-rose-600" />
+      <LayoutGrid className="h-4 w-4 text-[#D87F7F]" />
       <span>Categorías</span>
     </Button>
   )
@@ -401,22 +485,22 @@ function CategoryPicker({
         <Sheet open={drawerOpen} onOpenChange={onDrawerOpenChange}>
           <button
             type="button"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#E7E5E0] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold text-[#18181B]"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-sm border border-[#2D2D33] bg-[#212126] px-3 py-1.5 text-xs font-semibold text-[#ECE8E1]"
             onClick={() => onDrawerOpenChange(true)}
             aria-label="Abrir categorías"
           >
-            <LayoutGrid className="h-4 w-4 text-rose-600" />
+            <LayoutGrid className="h-4 w-4 text-[#D87F7F]" />
             <span>Categorías</span>
           </button>
           <SheetContent
             side="bottom"
-            className="max-h-[82dvh] rounded-t-2xl border-[#E7E5E0] bg-white pb-safe"
+            className="max-h-[82dvh] rounded-t-sm border-[#2D2D33] bg-[#19191D] pb-safe"
           >
-            <SheetHeader className="border-b border-[#E7E5E0] px-5 pb-4">
-              <SheetTitle className="font-serif text-xl text-zinc-900">
+            <SheetHeader className="border-b border-[#2D2D33] px-5 pb-4">
+              <SheetTitle className="font-display text-xl uppercase text-[#ECE8E1]">
                 Explora el menú
               </SheetTitle>
-              <SheetDescription className="text-stone-600">
+              <SheetDescription className="text-[#9E9890]">
                 Elige una categoría para ver sus platos.
               </SheetDescription>
             </SheetHeader>
@@ -440,11 +524,11 @@ function CategoryPicker({
           <PopoverContent
             align="start"
             sideOffset={10}
-            className="w-[min(90vw,540px)] rounded-xl border-[#E7E5E0] bg-white p-4 shadow-lg"
+            className="w-[min(90vw,540px)] rounded-sm border-[#2D2D33] bg-[#19191D] p-4"
           >
             <div className="mb-3">
-              <h2 className="font-serif text-lg text-zinc-900">Todas las categorías</h2>
-              <p className="text-sm text-stone-600">
+              <h2 className="font-display text-lg uppercase text-[#ECE8E1]">Todas las categorías</h2>
+              <p className="text-sm text-[#9E9890]">
                 {categoryOptions.length - 1} secciones para explorar
               </p>
             </div>
@@ -479,16 +563,16 @@ function CategoryOption({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`flex min-h-[56px] items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors duration-200 ${
+      className={`flex min-h-[56px] items-center justify-between gap-2 rounded-sm border px-3 py-2 text-left transition-colors duration-200 ${
         selected
-          ? "border-rose-200 bg-rose-50 text-rose-700"
-          : "border-[#E7E5E0] bg-white text-zinc-900 hover:bg-stone-100"
+          ? "border-[rgba(168,50,50,0.35)] bg-[rgba(168,50,50,0.14)] text-[#D87F7F]"
+          : "border-[#2D2D33] bg-[#212126] text-[#ECE8E1] hover:border-[#463536]"
       }`}
     >
       <span className="min-w-0 truncate text-sm font-medium">{category.name}</span>
       <span
         className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-          selected ? "bg-white text-rose-700" : "bg-stone-100 text-stone-600"
+          selected ? "bg-[#A83232] text-[#ECE8E1]" : "bg-[#19191D] text-[#9E9890]"
         }`}
       >
         {category.count}
@@ -509,19 +593,26 @@ function CategoryPill({
   children: React.ReactNode
 }) {
   return (
-    <button
+    <motion.button
       type="button"
       role="tab"
       data-category-id={id}
       aria-selected={selected}
       onClick={onClick}
-      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ${
+      className={`relative min-h-[44px] shrink-0 overflow-hidden rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide ${
         selected
-          ? "bg-[#E11D48] text-white"
-          : "text-[#52525B] hover:bg-[#F3F1EC] hover:text-[#18181B]"
+          ? "text-[#ECE8E1]"
+          : "text-[#9E9890] hover:bg-[#212126] hover:text-[#ECE8E1]"
       }`}
     >
-      {children}
-    </button>
+      {selected && (
+        <motion.span
+          layoutId="active-category-indicator"
+          transition={{ type: "spring", stiffness: 500, damping: 38, mass: 0.8 }}
+          className="absolute inset-0 rounded-full bg-[#A83232]"
+        />
+      )}
+      <span className="relative z-10">{children}</span>
+    </motion.button>
   )
 }

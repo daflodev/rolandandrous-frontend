@@ -1,15 +1,24 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Geist, Geist_Mono, Playfair_Display } from "next/font/google"
+import { Geist, Geist_Mono, Oswald, Space_Grotesk } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import { CartProvider } from "@/components/cart-provider"
+import { PublicMotionConfig } from "@/components/public-motion-config"
 
-const _geist = Geist({ subsets: ["latin"], variable: "--font-geist" })
-const _geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
-const _playfairDisplay = Playfair_Display({
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" })
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
+
+const oswald = Oswald({
   subsets: ["latin"],
-  variable: "--font-playfair-display",
+  variable: "--font-oswald",
+  weight: ["600", "700"],
+})
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+  weight: ["400", "500", "600", "700"],
 })
 
 export const metadata: Metadata = {
@@ -42,8 +51,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className={`${_geist.variable} ${_geistMono.variable} ${_playfairDisplay.variable} font-sans antialiased`}>
-        <CartProvider>{children}</CartProvider>
+      <body className={`${geist.variable} ${geistMono.variable} ${oswald.variable} ${spaceGrotesk.variable} font-sans antialiased`}>
+        <CartProvider>
+          <PublicMotionConfig>{children}</PublicMotionConfig>
+        </CartProvider>
         <Analytics />
       </body>
     </html>

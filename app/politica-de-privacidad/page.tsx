@@ -26,33 +26,33 @@ const sections = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#121214]">
       <ClientHeader />
-      <main className="bg-[#FAF9F6]">
+      <main className="bg-[#121214]">
         <div className="container mx-auto px-4 py-10 sm:py-14 lg:py-16">
-          <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-5xl">
             <div className="max-w-3xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-rose-700">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D87F7F]">
                 Privacidad y confianza
               </p>
-              <h1 className="mt-4 font-serif text-4xl leading-tight text-zinc-900 sm:text-5xl">
+              <h1 className="mt-4 font-display text-4xl font-bold uppercase leading-[0.94] tracking-tight text-[#ECE8E1] sm:text-5xl">
                 Política de privacidad
               </h1>
-              <p className="mt-5 max-w-2xl text-base leading-7 text-stone-600 sm:text-lg">
+              <p className="mt-5 max-w-2xl text-base leading-7 text-[#9E9890] sm:text-lg">
                 En Roland and Rou&apos;s cuidamos la información que compartes
                 con nosotros para preparar y entregar tus pedidos. Esta política
                 explica de forma clara cómo tratamos tus datos personales.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm text-emerald-900">
-                  <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                <span className="inline-flex items-center gap-2 rounded-sm border border-[rgba(79,138,100,0.35)] bg-[rgba(79,138,100,0.14)] px-3 py-1.5 text-sm text-[#ECE8E1]">
+                  <ShieldCheck className="h-4 w-4 text-[#4F8A64]" />
                   Tratamiento responsable de tus datos
                 </span>
-                <span className="text-sm text-stone-600">
+                <span className="text-sm text-[#9E9890]">
                   Última actualización: Diciembre de 2026
                 </span>
               </div>
-              <Button asChild variant="outline" className="mt-7 min-h-11">
+              <Button asChild variant="outline" className="mt-7 min-h-11 border-[#32323A] bg-transparent text-[#ECE8E1] hover:bg-[#212126]">
                 <Link href="/menu">
                   <ArrowLeft className="h-4 w-4" />
                   Volver al menú
@@ -61,8 +61,8 @@ export default function PrivacyPolicyPage() {
             </div>
 
             <div className="mt-10 grid gap-8 lg:mt-14 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12">
-              <aside className="h-fit rounded-xl border border-stone-200 bg-white p-5 lg:sticky lg:top-24">
-                <h2 className="font-serif text-lg text-zinc-900">
+              <aside className="h-fit rounded-sm border border-[#2D2D33] bg-[#19191D] p-5 lg:sticky lg:top-24">
+                <h2 className="font-display text-lg uppercase text-[#ECE8E1]">
                   En esta página
                 </h2>
                 <nav aria-label="Índice de la política" className="mt-4">
@@ -71,9 +71,9 @@ export default function PrivacyPolicyPage() {
                       <li key={section.id}>
                         <a
                           href={`#${section.id}`}
-                          className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-stone-600 transition-colors hover:bg-rose-50 hover:text-rose-700"
+                          className="flex min-h-[44px] items-center gap-2 rounded-sm px-2 text-sm text-[#9E9890] hover:bg-[#212126] hover:text-[#D87F7F]"
                         >
-                          <span className="w-5 shrink-0 text-xs text-stone-500">
+                          <span className="w-5 shrink-0 text-xs text-[#5A5550]">
                             {String(index + 1).padStart(2, "0")}
                           </span>
                           <span>{section.title}</span>
@@ -84,8 +84,8 @@ export default function PrivacyPolicyPage() {
                 </nav>
               </aside>
 
-              <article className="min-w-0 rounded-xl border border-stone-200 bg-white px-5 py-7 shadow-sm sm:px-8 sm:py-10">
-                <p className="border-b border-stone-200 pb-6 text-sm leading-6 text-stone-600">
+              <article className="min-w-0 max-w-3xl rounded-sm border border-[#2D2D33] bg-[#19191D] px-5 py-7 sm:px-8 sm:py-10">
+                <p className="border-b border-[#2D2D33] pb-6 text-sm leading-6 text-[#9E9890]">
                   Esta política se establece conforme a la Ley Estatutaria 1581
                   de 2012, el Decreto 1377 de 2013 y las demás normas
                   colombianas que regulan la protección de datos personales.
@@ -96,7 +96,7 @@ export default function PrivacyPolicyPage() {
 
                 <section
                   id="responsable"
-                  className="scroll-mt-24 border-b border-stone-200 py-7 sm:py-8"
+                  className="scroll-mt-24 border-b border-[#2D2D33] py-7 sm:py-8"
                 >
                   <SectionHeading number="01" title="Identificación del responsable" />
                   <p>
@@ -109,14 +109,14 @@ export default function PrivacyPolicyPage() {
                   <ul className="mt-4 space-y-2">
                     <li>
                       <strong>WhatsApp / teléfono:</strong>{" "}
-                      <a className="text-rose-700 hover:underline" href="tel:+573008548502">
+                      <a className="text-[#D87F7F] hover:underline" href="tel:+573008548502">
                         +57 300 8548 502
                       </a>
                     </li>
                     <li>
                       <strong>Instagram:</strong>{" "}
                       <a
-                        className="text-rose-700 hover:underline"
+                        className="text-[#D87F7F] hover:underline"
                         href="https://www.instagram.com/rolandandrous/"
                         target="_blank"
                         rel="noreferrer"
@@ -128,7 +128,7 @@ export default function PrivacyPolicyPage() {
                     <li>
                       <strong>Correo:</strong>{" "}
                       <a
-                        className="text-rose-700 hover:underline"
+                        className="text-[#D87F7F] hover:underline"
                         href="mailto:contacto@rolandrous.com"
                       >
                         contacto@rolandrous.com
@@ -139,7 +139,7 @@ export default function PrivacyPolicyPage() {
 
                 <section
                   id="datos"
-                  className="scroll-mt-24 border-b border-stone-200 py-7 sm:py-8"
+                  className="scroll-mt-24 border-b border-[#2D2D33] py-7 sm:py-8"
                 >
                   <SectionHeading number="02" title="Datos personales que recopilamos" />
                   <p>
@@ -170,11 +170,11 @@ export default function PrivacyPolicyPage() {
 
                 <section
                   id="finalidades"
-                  className="scroll-mt-24 border-b border-stone-200 py-7 sm:py-8"
+                  className="scroll-mt-24 border-b border-[#2D2D33] py-7 sm:py-8"
                 >
                   <SectionHeading number="03" title="Finalidad del tratamiento" />
                   <p>Tratamos los datos personales para:</p>
-                  <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-rose-600">
+                  <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-[#A83232]">
                     <li>Procesar y entregar pedidos a domicilio o para recoger en tienda.</li>
                     <li>Calcular distancias y tarifas de envío mediante geolocalización.</li>
                     <li>
@@ -197,7 +197,7 @@ export default function PrivacyPolicyPage() {
 
                 <section
                   id="encargados"
-                  className="scroll-mt-24 border-b border-stone-200 py-7 sm:py-8"
+                  className="scroll-mt-24 border-b border-[#2D2D33] py-7 sm:py-8"
                 >
                   <SectionHeading number="04" title="Transferencia y encargados del tratamiento" />
                   <p>
@@ -224,12 +224,12 @@ export default function PrivacyPolicyPage() {
 
                 <section
                   id="cookies"
-                  className="scroll-mt-24 border-b border-stone-200 py-7 sm:py-8"
+                  className="scroll-mt-24 border-b border-[#2D2D33] py-7 sm:py-8"
                 >
                   <SectionHeading number="05" title="Almacenamiento local y cookies" />
                   <p>
                     El sitio utiliza el almacenamiento local (
-                    <code className="rounded bg-stone-100 px-1.5 py-0.5 text-[0.9em] text-zinc-800">
+                    <code className="rounded-sm bg-[#212126] px-1.5 py-0.5 text-[0.9em] text-[#ECE8E1]">
                       localStorage
                     </code>
                     ) de tu navegador para recordar los productos del carrito y
@@ -239,7 +239,7 @@ export default function PrivacyPolicyPage() {
                   <p className="mt-4">
                     También pueden utilizarse cookies técnicas estrictamente
                     necesarias, incluidas cookies{" "}
-                    <code className="rounded bg-stone-100 px-1.5 py-0.5 text-[0.9em] text-zinc-800">
+                    <code className="rounded-sm bg-[#212126] px-1.5 py-0.5 text-[0.9em] text-[#ECE8E1]">
                       httpOnly
                     </code>{" "}
                     para proteger las sesiones administrativas. No usamos
@@ -249,7 +249,7 @@ export default function PrivacyPolicyPage() {
 
                 <section
                   id="derechos"
-                  className="scroll-mt-24 border-b border-stone-200 py-7 sm:py-8"
+                  className="scroll-mt-24 border-b border-[#2D2D33] py-7 sm:py-8"
                 >
                   <SectionHeading number="06" title="Derechos de los titulares" />
                   <p>
@@ -270,21 +270,21 @@ export default function PrivacyPolicyPage() {
 
                 <section
                   id="consultas"
-                  className="scroll-mt-24 border-b border-stone-200 py-7 sm:py-8"
+                  className="scroll-mt-24 border-b border-[#2D2D33] py-7 sm:py-8"
                 >
                   <SectionHeading number="07" title="Consultas y reclamos" />
                   <p>
                     Puedes presentar una consulta o reclamo sobre tus datos
                     escribiendo a{" "}
                     <a
-                      className="text-rose-700 hover:underline"
+                      className="text-[#D87F7F] hover:underline"
                       href="mailto:contacto@rolandrous.com"
                     >
                       contacto@rolandrous.com
                     </a>{" "}
                     o a través de nuestro{" "}
                     <a
-                      className="text-rose-700 hover:underline"
+                      className="text-[#D87F7F] hover:underline"
                       href="https://wa.me/573008548502"
                       target="_blank"
                       rel="noreferrer"
@@ -310,7 +310,7 @@ export default function PrivacyPolicyPage() {
 
                 <section
                   id="seguridad"
-                  className="scroll-mt-24 border-b border-stone-200 py-7 sm:py-8"
+                  className="scroll-mt-24 border-b border-[#2D2D33] py-7 sm:py-8"
                 >
                   <SectionHeading number="08" title="Conservación y seguridad" />
                   <p>
@@ -345,7 +345,7 @@ export default function PrivacyPolicyPage() {
                     Si tienes preguntas sobre esta política o sobre el
                     tratamiento de tu información, contáctanos en{" "}
                     <a
-                      className="text-rose-700 hover:underline"
+                      className="text-[#D87F7F] hover:underline"
                       href="mailto:contacto@rolandrous.com"
                     >
                       contacto@rolandrous.com
@@ -371,8 +371,8 @@ function SectionHeading({
   title: string
 }) {
   return (
-    <h2 className="mb-4 flex items-baseline gap-3 font-serif text-xl leading-snug text-zinc-900 sm:text-2xl">
-      <span className="font-sans text-xs font-medium tracking-wider text-rose-700">
+    <h2 className="mb-4 flex items-baseline gap-3 font-display text-xl font-semibold uppercase leading-snug text-[#ECE8E1] sm:text-2xl">
+      <span className="font-sans text-xs font-medium tracking-wider text-[#D87F7F]">
         {number}
       </span>
       {title}

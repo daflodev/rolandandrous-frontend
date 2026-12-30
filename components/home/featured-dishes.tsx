@@ -6,6 +6,7 @@ import { ArrowRight, Utensils } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProductAddButton } from "@/components/menu/product-add-button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { motion } from "framer-motion"
 import { useCart } from "@/hooks/use-cart"
 import { usePublicMenu } from "@/hooks/use-public-menu"
 
@@ -15,38 +16,70 @@ const currency = new Intl.NumberFormat("es-CO", {
   maximumFractionDigits: 0,
 })
 
+const containerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.12,
+    },
+  },
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 24 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  },
+}
+
 export function FeaturedDishes() {
   const { allProducts, loading } = usePublicMenu()
   const { notice } = useCart()
   const dishes = allProducts.slice(0, 3)
 
   return (
-    <section className="py-16 sm:py-20 md:py-24">
-      <div className="container mx-auto px-4">
-        <div className="mb-9 text-center sm:mb-12">
-          <p className="mb-3 text-xs uppercase tracking-[0.2em] text-rose-700">
+    <section className="border-t border-[#2D2D33] bg-[#121214] py-16 sm:py-20 md:py-24">
+      <motion.div
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.15 }}
+        variants={containerVariants}
+        className="container mx-auto px-4"
+      >
+        <motion.div variants={itemVariants} className="mb-9 max-w-2xl sm:mb-12">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#D87F7F]">
             Selección de la casa
           </p>
-          <h2 className="font-serif text-3xl font-medium text-zinc-900 sm:text-4xl md:text-5xl">
-            Platos <span className="text-rose-700">destacados</span>
+          <h2 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight text-[#ECE8E1] sm:text-5xl md:text-6xl">
+            Platos destacados
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-stone-600">
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-[#9E9890]">
             Especialidades disponibles hoy en nuestro menú.
           </p>
-        </div>
+        </motion.div>
 
         {notice && (
-          <p role="status" className="mb-4 text-center text-sm text-amber-700">
+          <p role="status" className="mb-4 rounded-sm border border-[rgba(184,134,59,0.35)] bg-[rgba(184,134,59,0.14)] px-4 py-3 text-sm text-[#B8863B]">
             {notice}
           </p>
         )}
 
         {loading ? (
-          <div className="mb-10 grid gap-4 md:grid-cols-3 md:gap-6" aria-label="Cargando especialidades">
+          <motion.div
+            variants={containerVariants}
+            className="mb-10 grid gap-4 md:grid-cols-3 md:gap-6"
+            aria-label="Cargando especialidades"
+          >
             {Array.from({ length: 3 }, (_, index) => (
-              <article
+              <motion.article
                 key={`featured-skeleton-${index}`}
-                className="overflow-hidden rounded-xl border border-stone-200 bg-white"
+                variants={itemVariants}
+                className="overflow-hidden rounded-sm border border-[#2D2D33] bg-[#19191D]"
               >
                 <Skeleton className="aspect-[16/10] w-full rounded-none" />
                 <div className="space-y-3 p-4 sm:p-5">
@@ -58,17 +91,20 @@ export function FeaturedDishes() {
                     <Skeleton className="h-11 w-11 rounded-md" />
                   </div>
                 </div>
-              </article>
+              </motion.article>
             ))}
-          </div>
+          </motion.div>
         ) : dishes.length > 0 ? (
-          <div className="mb-10 grid gap-4 md:grid-cols-3 md:gap-6">
+          <motion.div variants={containerVariants} className="mb-10 grid gap-4 md:grid-cols-3 md:gap-6">
             {dishes.map((dish) => (
-              <article
+              <motion.article
                 key={dish.id}
-                className="overflow-hidden rounded-xl border border-stone-200 bg-white backdrop-blur-md transition-all duration-300 ease-out hover:border-rose-200"
+                variants={itemVariants}
+                whileHover={{ y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden rounded-sm border border-[#2D2D33] bg-[#19191D] hover:border-[#463536]"
               >
-                <div className="relative flex aspect-[16/10] items-center justify-center bg-stone-100">
+                <div className="relative flex aspect-[16/10] items-center justify-center bg-[#212126]">
                   {dish.imageUrl ? (
                     <Image
                       src={dish.imageUrl}
@@ -79,46 +115,53 @@ export function FeaturedDishes() {
                       className="object-cover"
                     />
                   ) : (
-                    <Utensils className="h-10 w-10 text-rose-700/50" />
+                    <div className="flex flex-col items-center gap-2 text-[#9E9890]">
+                      <Utensils className="h-9 w-9" aria-hidden="true" />
+                      <span className="text-[10px] uppercase tracking-[0.2em]">Sin imagen</span>
+                    </div>
                   )}
                 </div>
                 <div className="space-y-3 p-4 sm:p-5">
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-rose-700">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D87F7F]">
                     {dish.category?.name ?? "Especialidad"}
                   </p>
                   <div>
-                    <h3 className="font-serif text-xl text-zinc-900">{dish.name}</h3>
+                    <h3 className="font-display text-xl font-semibold uppercase text-[#ECE8E1]">{dish.name}</h3>
                     {dish.description && (
-                      <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-stone-600">
+                      <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#9E9890]">
                         {dish.description}
                       </p>
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-serif text-lg text-rose-700">
+                    <span className="font-sans text-lg font-semibold text-[#D87F7F]">
                       {currency.format(dish.price)}
                     </span>
                     <ProductAddButton product={dish} className="min-h-[44px] min-w-[44px]" />
                   </div>
                 </div>
-              </article>
+              </motion.article>
             ))}
-          </div>
+          </motion.div>
         ) : (
-          <p className="py-10 text-center text-sm text-stone-600">
+          <p className="py-10 text-center text-sm text-[#9E9890]">
             No hay platos destacados disponibles en este momento.
           </p>
         )}
 
-        <div className="text-center">
-          <Button asChild size="lg" className="min-h-[48px]">
+        <motion.div variants={itemVariants} className="text-center">
+          <Button
+            asChild
+            size="lg"
+            className="public-shimmer min-h-[44px] rounded-sm border border-[#A83232] bg-[#A83232] text-[#ECE8E1] hover:bg-[#922B2B] hover:text-[#ECE8E1]"
+          >
             <Link href="/menu">
               Ver menú completo
               <ArrowRight className="ml-2 h-5 w-5" />
             </Link>
           </Button>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </section>
   )
 }

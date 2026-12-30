@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
+import { motion } from "framer-motion"
 import { ordersApi, getSavedTrackingOrder } from "@/lib/api/orders.api"
 import type {
   PublicOrderLookupResult,
@@ -38,6 +39,51 @@ const currency = new Intl.NumberFormat("es-CO", {
   currency: "COP",
   maximumFractionDigits: 0,
 })
+
+const progressStatuses: PublicOrderStatus[] = [
+  "pending",
+  "preparing",
+  "ready",
+  "on_the_way",
+  "delivered",
+]
+
+function OrderProgress({ status }: { status: PublicOrderStatus }) {
+  const index =
+    status === "awaiting_confirmation"
+      ? 0
+      : status === "served" || status === "completed"
+        ? progressStatuses.length - 1
+        : progressStatuses.indexOf(status)
+  const progress = index < 0 ? 0 : index / (progressStatuses.length - 1)
+
+  return (
+    <div className="py-2">
+      <div className="relative h-1 overflow-hidden rounded-full bg-[#212126]">
+        <motion.div
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: progress }}
+          transition={{ type: "spring", stiffness: 340, damping: 30 }}
+          className="absolute inset-0 origin-left bg-[#A83232]"
+        />
+      </div>
+      <div className="mt-3 grid grid-cols-5 gap-1">
+        {progressStatuses.map((step, stepIndex) => (
+          <div key={step} className="text-center">
+            <span
+              className={`mx-auto block h-2 w-2 rounded-full ${
+                stepIndex <= index ? "bg-[#A83232]" : "bg-[#2D2D33]"
+              }`}
+            />
+            <span className="mt-1 block text-[9px] uppercase leading-tight tracking-[0.08em] text-[#9E9890]">
+              {statusLabels[step]}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function messageFrom(error: unknown): string {
   return error instanceof Error
@@ -153,34 +199,34 @@ export function OrderTracking() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <header className="mb-7 text-center sm:mb-10">
-        <p className="mb-3 text-[10px] uppercase tracking-[0.22em] text-rose-700 sm:text-xs">
+        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#D87F7F] sm:text-xs">
           Roland and Rou&apos;s
         </p>
-        <h1 className="font-serif text-4xl font-medium tracking-tight text-zinc-900 sm:text-5xl">
+        <h1 className="font-display text-4xl font-bold uppercase leading-[0.94] tracking-tight text-[#ECE8E1] sm:text-5xl">
           Seguimiento de pedidos
         </h1>
       </header>
 
-      <section className="space-y-5 rounded-xl border border-[#E7E5E0] bg-white p-5 shadow-sm">
+      <section className="space-y-5 rounded-sm border border-[#2D2D33] bg-[#19191D] p-5">
         {trackingToken ? (
           <div aria-live="polite" className="space-y-3">
             {trackingLoading && !displayedOrder && (
-              <p className="text-sm text-stone-600">Consultando el estado del pedido...</p>
+              <p className="text-sm text-[#9E9890]">Consultando el estado del pedido...</p>
             )}
             {trackingError && (
-              <p role="alert" className="text-sm text-rose-700">
+              <p role="alert" className="text-sm text-[#D87F7F]">
                 {trackingError}
               </p>
             )}
             {displayedOrder && (
               <>
-                <h2 className="font-serif text-2xl text-zinc-900">
+                <h2 className="font-display text-2xl uppercase text-[#ECE8E1]">
                   Pedido #{displayedOrder.orderNumber}
                 </h2>
-                <p className="text-sm text-stone-600">
+                <p className="text-sm text-[#9E9890]">
                   Estado: {statusLabels[displayedOrder.status]}
                 </p>
-                <p className="text-sm text-stone-600">
+                <p className="text-sm text-[#9E9890]">
                   Pago:{" "}
                   {displayedOrder.paymentMethod
                     ? paymentMethodLabels[displayedOrder.paymentMethod] ??
@@ -188,10 +234,11 @@ export function OrderTracking() {
                     : "Pendiente"}{" "}
                   · {displayedOrder.isPaid ? "Pagado" : "Pendiente"}
                 </p>
-                <div className="space-y-2 border-t border-[#E7E5E0] pt-3">
+                <OrderProgress status={displayedOrder.status} />
+                <div className="space-y-2 border-t border-[#2D2D33] pt-3">
                   {displayedOrder.items.map((item) => (
                     <div key={item.id} className="flex justify-between gap-4 text-sm">
-                      <span className="text-stone-600">
+                      <span className="text-[#9E9890]">
                         {item.quantity} × {item.name}
                       </span>
                       <span>{currency.format(item.unitPrice * item.quantity)}</span>
@@ -199,36 +246,36 @@ export function OrderTracking() {
                   ))}
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-stone-600">Subtotal</span>
+                  <span className="text-[#9E9890]">Subtotal</span>
                   <span>{currency.format(displayedOrder.subtotal)}</span>
                 </div>
-                <div className="flex justify-between border-t border-stone-200 pt-3 font-semibold">
+                <div className="flex justify-between border-t border-[#2D2D33] pt-3 font-semibold">
                   <span>Total</span>
-                  <span className="text-rose-700">
+                  <span className="tabular-nums text-[#D87F7F]">
                     {currency.format(displayedOrder.totalAmount)}
                   </span>
                 </div>
-                <p className="text-xs text-stone-600">
+                <p className="text-xs text-[#9E9890]">
                   El estado se actualiza automáticamente cada 15 segundos.
                 </p>
               </>
             )}
           </div>
         ) : (
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-[#9E9890]">
             Abre el enlace privado de seguimiento de tu pedido o busca pedidos recientes por correo.
           </p>
         )}
 
         {displayedSummary && !displayedOrder && (
-          <div aria-live="polite" className="space-y-3 border-t border-[#E7E5E0] pt-4">
-            <h2 className="font-serif text-2xl text-zinc-900">
+          <div aria-live="polite" className="space-y-3 border-t border-[#2D2D33] pt-4">
+            <h2 className="font-display text-2xl uppercase text-[#ECE8E1]">
               Pedido #{displayedSummary.orderNumber}
             </h2>
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-[#9E9890]">
               Estado: {statusLabels[displayedSummary.status]}
             </p>
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-[#9E9890]">
               Pago:{" "}
               {displayedSummary.paymentMethod
                 ? paymentMethodLabels[displayedSummary.paymentMethod] ??
@@ -236,13 +283,14 @@ export function OrderTracking() {
                 : "Pendiente"}{" "}
               · {displayedSummary.paymentStatus === "PAID" ? "Pagado" : "Pendiente"}
             </p>
-            <div className="space-y-2 border-t border-[#E7E5E0] pt-3">
+            <OrderProgress status={displayedSummary.status} />
+            <div className="space-y-2 border-t border-[#2D2D33] pt-3">
               {displayedSummary.items.map((item, index) => (
                 <div
                   key={`${displayedSummary.id}-${index}`}
                   className="flex justify-between gap-4 text-sm"
                 >
-                  <span className="text-stone-600">
+                  <span className="text-[#9E9890]">
                     {item.quantity} × {item.name}
                   </span>
                   <span>{currency.format(item.unitPrice * item.quantity)}</span>
@@ -251,18 +299,18 @@ export function OrderTracking() {
             </div>
             <div className="flex justify-between font-semibold">
               <span>Total</span>
-              <span className="text-rose-700">
+              <span className="tabular-nums text-[#D87F7F]">
                 {currency.format(displayedSummary.totalAmount)}
               </span>
             </div>
-            <p className="text-xs text-stone-600">
+            <p className="text-xs text-[#9E9890]">
               El estado se actualiza automáticamente cada 15 segundos.
             </p>
           </div>
         )}
 
-        <div className="border-t border-[#E7E5E0] pt-5">
-          <h2 className="mb-3 font-medium text-zinc-900">
+        <div className="border-t border-[#2D2D33] pt-5">
+          <h2 className="mb-3 font-display text-lg uppercase text-[#ECE8E1]">
             Buscar pedidos recientes por correo
           </h2>
           <form onSubmit={searchByEmail} className="flex flex-col gap-3 sm:flex-row">
@@ -276,23 +324,23 @@ export function OrderTracking() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="tu@correo.com"
-              className="min-h-11 w-full rounded-md border border-stone-200 bg-stone-100 px-3 text-base text-zinc-900 outline-none focus:border-rose-500/50"
+              className="min-h-11 w-full rounded-sm border border-[#32323A] bg-[#212126] px-3 text-base text-[#ECE8E1] outline-none focus:border-[rgba(168,50,50,0.60)]"
             />
             <Button
               type="submit"
               disabled={emailLoading}
-              className="min-h-[44px] w-full sm:w-auto"
+              className="min-h-[44px] w-full border border-[#A83232] bg-[#A83232] text-[#ECE8E1] hover:bg-[#922B2B] sm:w-auto"
             >
               {emailLoading ? "Buscando..." : "Buscar"}
             </Button>
           </form>
           {emailError && (
-            <p role="alert" className="mt-3 text-sm text-rose-700">
+            <p role="alert" className="mt-3 text-sm text-[#D87F7F]">
               {emailError}
             </p>
           )}
           {emailSearched && emailResults.length === 0 && !emailError && (
-            <p className="mt-3 text-sm text-stone-600">
+            <p className="mt-3 text-sm text-[#9E9890]">
               No hay pedidos recientes asociados a ese correo.
             </p>
           )}
@@ -301,13 +349,13 @@ export function OrderTracking() {
               {emailResults.map((order) => (
                 <li
                   key={order.id}
-                  className="flex flex-col justify-between gap-3 rounded-lg border border-[#E7E5E0] p-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 rounded-sm border border-[#2D2D33] bg-[#212126] p-4 sm:flex-row sm:items-center"
                 >
                   <div>
-                    <p className="font-medium text-zinc-900">
+                    <p className="font-medium text-[#ECE8E1]">
                       Pedido #{order.orderNumber}
                     </p>
-                    <p className="text-sm text-stone-600">
+                    <p className="text-sm text-[#9E9890]">
                       {statusLabels[order.status]} · {currency.format(order.totalAmount)}
                     </p>
                   </div>
@@ -315,7 +363,7 @@ export function OrderTracking() {
                     type="button"
                     variant="outline"
                     disabled={selectedOrderId === order.id}
-                    className="min-h-[44px] border-stone-200 bg-transparent"
+                    className="min-h-[44px] border-[#32323A] bg-transparent text-[#ECE8E1] hover:bg-[#212126]"
                     onClick={() => {
                       setSelectedOrderId(order.id)
                       setSelectedOrder(null)
@@ -331,7 +379,7 @@ export function OrderTracking() {
         </div>
 
         <div className="pt-1 text-center">
-          <Link href="/menu" className="text-sm text-rose-700">
+          <Link href="/menu" className="inline-flex min-h-[44px] items-center text-sm text-[#D87F7F]">
             Volver al menú
           </Link>
         </div>

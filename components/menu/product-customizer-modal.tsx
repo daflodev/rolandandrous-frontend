@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { AnimatePresence, motion } from "framer-motion"
 import { Check, Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -144,22 +145,31 @@ export function ProductCustomizerModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92dvh] w-full flex-col overflow-hidden border-stone-200 bg-white p-0 text-zinc-900 shadow-xl sm:max-w-xl">
-        <DialogHeader className="border-b border-stone-200 px-5 py-5 pr-14">
-          <DialogTitle className="font-serif text-2xl">{product.name}</DialogTitle>
-          <DialogDescription className="text-stone-600">
+      <DialogContent
+        overlayClassName="bg-[#121214]/80 backdrop-blur-sm"
+        className="!fixed !bottom-0 !left-0 !top-auto !max-h-[92dvh] !w-full !translate-x-0 !translate-y-0 overflow-hidden rounded-t-sm rounded-b-none border-x-0 border-b-0 border-[#2D2D33] bg-[#19191D] p-0 text-[#ECE8E1] shadow-none data-[state=open]:animate-none data-[state=closed]:animate-none sm:!bottom-auto sm:!left-[50%] sm:!top-[50%] sm:!max-w-xl sm:!-translate-x-1/2 sm:!-translate-y-1/2 sm:rounded-sm sm:border"
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 28, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 340, damping: 30 }}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+        <DialogHeader className="border-b border-[#2D2D33] px-5 py-5 pr-14">
+          <DialogTitle className="font-display text-2xl uppercase">{product.name}</DialogTitle>
+          <DialogDescription className="text-[#9E9890]">
             Personaliza tu plato a tu gusto.
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
           {notice && (
-            <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <p role="status" className="rounded-sm border border-[rgba(184,134,59,0.35)] bg-[rgba(184,134,59,0.14)] px-3 py-2 text-sm text-[#B8863B]">
               {notice}
             </p>
           )}
           {customizationError && (
-            <p role="alert" className="text-sm text-rose-700">
+            <p role="alert" className="text-sm text-[#D87F7F]">
               {customizationError}
             </p>
           )}
@@ -172,9 +182,11 @@ export function ProductCustomizerModal({
                 {product.recipeItems.map((item) => {
                   const removed = removedRecipeIds.includes(item.id)
                   return (
-                    <button
+                    <motion.button
                       key={item.id}
                       type="button"
+                      layout
+                      whileTap={{ scale: 0.96 }}
                       aria-pressed={removed}
                       onClick={() =>
                         setRemovedRecipeIds((current) =>
@@ -183,21 +195,38 @@ export function ProductCustomizerModal({
                             : [...current, item.id],
                         )
                       }
-                      className={`min-h-[44px] rounded-full border px-3 text-sm transition-all duration-300 ease-out ${
+                      className={`min-h-[44px] rounded-full border px-3 text-sm ${
                         removed
-                          ? "border-rose-200 bg-rose-50 font-medium text-rose-700"
-                          : "border-stone-200 bg-white text-zinc-900 hover:bg-stone-100"
+                          ? "border-[rgba(168,50,50,0.35)] bg-[rgba(168,50,50,0.14)] font-medium text-[#D87F7F]"
+                          : "border-[#2D2D33] bg-[#212126] text-[#ECE8E1] hover:border-[#463536]"
                       }`}
                     >
-                      {removed ? (
-                        <span className="inline-flex items-center gap-1">
-                          <span className="text-xs uppercase tracking-wide">Sin</span>
-                          {item.ingredient.name}
-                        </span>
-                      ) : (
-                        item.ingredient.name
-                      )}
-                    </button>
+                      <AnimatePresence initial={false} mode="wait">
+                        {removed ? (
+                          <motion.span
+                            key="removed"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.14 }}
+                            className="inline-flex items-center gap-1"
+                          >
+                            <span className="text-xs uppercase tracking-wide">Sin</span>
+                            {item.ingredient.name}
+                          </motion.span>
+                        ) : (
+                          <motion.span
+                            key="included"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.14 }}
+                          >
+                            {item.ingredient.name}
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </motion.button>
                   )
                 })}
               </div>
@@ -215,9 +244,11 @@ export function ProductCustomizerModal({
                     .map((option) => {
                       const removed = removedIds.includes(option.id)
                       return (
-                        <button
+                        <motion.button
                           key={option.id}
                           type="button"
+                          layout
+                          whileTap={{ scale: 0.96 }}
                           aria-pressed={removed}
                           onClick={() =>
                             setRemovedIds((current) =>
@@ -226,21 +257,38 @@ export function ProductCustomizerModal({
                                 : [...current, option.id],
                             )
                           }
-                          className={`min-h-[44px] rounded-full border px-3 text-sm transition-all duration-300 ease-out ${
+                          className={`min-h-[44px] rounded-full border px-3 text-sm ${
                             removed
-                              ? "border-rose-200 bg-rose-50 font-medium text-rose-700"
-                              : "border-stone-200 bg-white text-zinc-900 hover:bg-stone-100"
+                              ? "border-[rgba(168,50,50,0.35)] bg-[rgba(168,50,50,0.14)] font-medium text-[#D87F7F]"
+                              : "border-[#2D2D33] bg-[#212126] text-[#ECE8E1] hover:border-[#463536]"
                           }`}
                         >
-                          {removed ? (
-                            <span className="inline-flex items-center gap-1">
-                              <span className="text-xs uppercase tracking-wide">Sin</span>
-                              {option.name}
-                            </span>
-                          ) : (
-                            option.name
-                          )}
-                        </button>
+                          <AnimatePresence initial={false} mode="wait">
+                            {removed ? (
+                              <motion.span
+                                key="removed"
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.14 }}
+                                className="inline-flex items-center gap-1"
+                              >
+                                <span className="text-xs uppercase tracking-wide">Sin</span>
+                                {option.name}
+                              </motion.span>
+                            ) : (
+                              <motion.span
+                                key="included"
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.14 }}
+                              >
+                                {option.name}
+                              </motion.span>
+                            )}
+                          </AnimatePresence>
+                        </motion.button>
                       )
                     })}
                 </div>
@@ -261,9 +309,9 @@ export function ProductCustomizerModal({
                 return (
                   <div key={group.id} className="space-y-2">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-medium text-stone-600">{group.name}</p>
+                      <p className="text-sm font-medium text-[#9E9890]">{group.name}</p>
                       {group.maxSelect !== null && group.maxSelect > 0 && (
-                        <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-600">
+                        <span className="rounded-full bg-[#212126] px-2.5 py-1 text-xs text-[#9E9890]">
                           {selectedCount} / {group.maxSelect}
                         </span>
                       )}
@@ -272,38 +320,40 @@ export function ProductCustomizerModal({
                       {options.map((option) => {
                         const selected = selectedIds.includes(option.id)
                         return (
-                          <button
+                          <motion.button
                             key={option.id}
                             type="button"
+                            whileTap={{ scale: 0.96 }}
                             aria-pressed={selected}
                             onClick={() => toggleOption(group, option.id)}
-                            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3 text-sm transition-all duration-300 ease-out ${
+                            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3 text-sm ${
                               selected
-                                ? "border-rose-200 bg-rose-50 text-rose-700"
-                                : "border-stone-200 bg-white text-zinc-900 hover:bg-stone-100"
+                                ? "border-[rgba(168,50,50,0.35)] bg-[rgba(168,50,50,0.14)] text-[#D87F7F]"
+                                : "border-[#2D2D33] bg-[#212126] text-[#ECE8E1] hover:border-[#463536]"
                             }`}
                           >
                             {selected && <Check className="h-4 w-4" />}
                             {option.name}
-                          </button>
+                          </motion.button>
                         )
                       })}
-                      <button
+                      <motion.button
                         type="button"
+                        whileTap={{ scale: 0.96 }}
                         aria-pressed={selectedCount === 0}
                         onClick={() =>
                           setSelectedIds((current) =>
                             current.filter((id) => !options.some((option) => option.id === id)),
                           )
                         }
-                        className={`min-h-[44px] rounded-full border px-3 text-sm transition-all duration-300 ease-out ${
+                        className={`min-h-[44px] rounded-full border px-3 text-sm ${
                           selectedCount === 0
-                            ? "border-stone-300 bg-stone-100 text-zinc-900"
-                            : "border-stone-200 bg-white text-stone-600 hover:bg-stone-100"
+                            ? "border-[#463536] bg-[#212126] text-[#ECE8E1]"
+                            : "border-[#2D2D33] bg-[#212126] text-[#9E9890] hover:border-[#463536]"
                         }`}
                       >
                         Sin salsas
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 )
@@ -323,27 +373,28 @@ export function ProductCustomizerModal({
                     .map((option) => {
                       const selected = selectedIds.includes(option.id)
                       return (
-                        <button
+                        <motion.button
                           key={option.id}
                           type="button"
+                          whileTap={{ scale: 0.96 }}
                           aria-pressed={selected}
                           onClick={() => toggleOption(group, option.id)}
-                          className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-all duration-300 ease-out ${
+                          className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-sm border px-4 py-3 text-left ${
                             selected
-                              ? "border-emerald-200 bg-emerald-50"
-                              : "border-stone-200 bg-white hover:bg-stone-100"
+                              ? "border-[rgba(79,138,100,0.35)] bg-[rgba(79,138,100,0.14)]"
+                              : "border-[#2D2D33] bg-[#212126] hover:border-[#463536]"
                           }`}
                         >
-                          <span className="flex items-center gap-3 text-zinc-900">
-                            <span className="flex h-5 w-5 items-center justify-center rounded border border-stone-300">
-                              {selected && <Check className="h-4 w-4 text-emerald-700" />}
+                          <span className="flex items-center gap-3 text-[#ECE8E1]">
+                            <span className="flex h-5 w-5 items-center justify-center rounded border border-[#3A3A42]">
+                              {selected && <Check className="h-4 w-4 text-[#4F8A64]" />}
                             </span>
                             {group.name}: {option.name}
                           </span>
-                          <span className="shrink-0 font-medium text-emerald-700">
+                          <span className="shrink-0 font-medium text-[#4F8A64]">
                             + {currency.format(Number(option.extraPrice ?? option.price))}
                           </span>
-                        </button>
+                        </motion.button>
                       )
                     }),
                 )}
@@ -363,27 +414,28 @@ export function ProductCustomizerModal({
                     .map((option) => {
                       const selected = selectedIds.includes(option.id)
                       return (
-                        <button
+                        <motion.button
                           key={option.id}
                           type="button"
+                          whileTap={{ scale: 0.96 }}
                           aria-pressed={selected}
                           onClick={() => toggleOption(group, option.id)}
-                          className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-all duration-300 ease-out ${
+                          className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-sm border px-4 py-3 text-left ${
                             selected
-                              ? "border-emerald-200 bg-emerald-50"
-                              : "border-stone-200 bg-white hover:bg-stone-100"
+                              ? "border-[rgba(79,138,100,0.35)] bg-[rgba(79,138,100,0.14)]"
+                              : "border-[#2D2D33] bg-[#212126] hover:border-[#463536]"
                           }`}
                         >
-                          <span className="flex items-center gap-3 text-zinc-900">
-                            <span className="flex h-5 w-5 items-center justify-center rounded border border-stone-300">
-                              {selected && <Check className="h-4 w-4 text-emerald-700" />}
+                          <span className="flex items-center gap-3 text-[#ECE8E1]">
+                            <span className="flex h-5 w-5 items-center justify-center rounded border border-[#3A3A42]">
+                              {selected && <Check className="h-4 w-4 text-[#4F8A64]" />}
                             </span>
                             {option.name}
                           </span>
-                          <span className="shrink-0 font-medium text-emerald-700">
+                          <span className="shrink-0 font-medium text-[#4F8A64]">
                             + {currency.format(Number(option.extraPrice ?? option.price))}
                           </span>
-                        </button>
+                        </motion.button>
                       )
                     }),
                 )}
@@ -400,29 +452,29 @@ export function ProductCustomizerModal({
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="Escribe una indicación breve..."
-              className="min-h-20 border-stone-200 bg-stone-100 text-base"
+              className="min-h-20 border-[#2D2D33] bg-[#212126] text-base text-[#ECE8E1] placeholder:text-[#9E9890]"
             />
           </section>
         </div>
 
-        <footer className="flex flex-col gap-3 border-t border-stone-200 bg-white px-5 py-4 sm:flex-row sm:items-center">
-          <div className="flex min-h-[48px] items-center justify-center rounded-md border border-stone-200 bg-stone-100 sm:justify-start">
+        <footer className="flex flex-col gap-3 border-t border-[#2D2D33] bg-[#19191D] px-5 py-4 sm:flex-row sm:items-center">
+          <div className="flex min-h-[48px] items-center justify-center rounded-sm border border-[#2D2D33] bg-[#212126] sm:justify-start">
             <button
               type="button"
               aria-label="Disminuir cantidad"
               disabled={quantity <= 1}
               onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-              className="min-h-[48px] min-w-[48px] text-stone-600 disabled:opacity-40"
+              className="min-h-[48px] min-w-[48px] text-[#9E9890] disabled:opacity-40"
             >
               <Minus className="mx-auto h-4 w-4" />
             </button>
-            <span className="min-w-10 text-center font-medium text-zinc-900">{quantity}</span>
+            <span className="min-w-10 text-center font-medium text-[#ECE8E1]">{quantity}</span>
             <button
               type="button"
               aria-label="Aumentar cantidad"
               disabled={quantityLimit !== null && quantity >= quantityLimit}
               onClick={() => setQuantity((current) => current + 1)}
-              className="min-h-[48px] min-w-[48px] text-stone-600 disabled:opacity-40"
+              className="min-h-[48px] min-w-[48px] text-[#9E9890] disabled:opacity-40"
             >
               <Plus className="mx-auto h-4 w-4" />
             </button>
@@ -433,13 +485,14 @@ export function ProductCustomizerModal({
               (product.trackStock && product.stock_quantity < 1) ||
               quantityLimit === 0
             }
-            className="min-h-[52px] w-full justify-between px-4 sm:flex-1"
+            className="min-h-[52px] w-full justify-between border border-[#A83232] bg-[#A83232] px-4 text-[#ECE8E1] hover:bg-[#922B2B] sm:flex-1"
             onClick={addToCart}
           >
             <span>Agregar · {quantity} {quantity === 1 ? "plato" : "platos"}</span>
-            <span>{currency.format(unitPrice * quantity)}</span>
+            <span className="tabular-nums">{currency.format(unitPrice * quantity)}</span>
           </Button>
         </footer>
+        </motion.div>
       </DialogContent>
     </Dialog>
   )
@@ -456,12 +509,12 @@ function SectionHeading({
 }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rose-50 text-sm font-semibold text-rose-700">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-[rgba(168,50,50,0.35)] bg-[rgba(168,50,50,0.14)] text-sm font-semibold text-[#D87F7F]">
         {number}
       </span>
       <div>
-        <h3 className="font-semibold text-zinc-900">{title}</h3>
-        <p className="mt-0.5 text-sm text-stone-600">{children}</p>
+        <h3 className="font-display text-base font-semibold uppercase text-[#ECE8E1]">{title}</h3>
+        <p className="mt-0.5 text-sm text-[#9E9890]">{children}</p>
       </div>
     </div>
   )
