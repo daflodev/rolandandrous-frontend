@@ -25,7 +25,9 @@ import {
 } from "@/components/ui/sheet"
 import { useCart } from "@/hooks/use-cart"
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote"
-import { ordersApi } from "@/lib/api/orders.api"
+import { saveTrackingOrder } from "@/lib/api/orders.api"
+import { RESTAURANT_SLUG } from "@/lib/api/client"
+import { storefrontService } from "@/services/storefrontService"
 import type { DeliveryType } from "@/types/delivery"
 import type { PublicOrderStatus, CreatePublicOrderInput, PublicOrder } from "@/types/order"
 import type { PublicPaymentMethod } from "@/types/menu"
@@ -241,10 +243,14 @@ export function CartSheet({ children }: { children: ReactNode }) {
         input.longitude = coordinates.longitude
       }
 
-      const order = await ordersApi.createPublic(
+      const order = await storefrontService.createPublicOrder(
+        RESTAURANT_SLUG,
         input,
         restaurant.paymentMethods.map((method) => method.value),
       )
+      if (order.trackingToken) {
+        saveTrackingOrder({ id: order.id, trackingToken: order.trackingToken })
+      }
       setCreatedOrder(order)
       clearCart()
       clearQuote()

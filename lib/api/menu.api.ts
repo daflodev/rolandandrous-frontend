@@ -8,6 +8,7 @@ import type { PublicRestaurant } from "@/types/menu"
 import type { Product, PublicMenuProduct } from "@/types/product"
 import { RESTAURANT_SLUG, apiRequest } from "./client"
 import { categoriesApi } from "./categories.api"
+import { storefrontService } from "@/services/storefrontService"
 
 interface RawIngredient {
   id: string
@@ -78,22 +79,19 @@ interface RawMenuCategory {
   products: RawMenuProduct[]
 }
 
-interface RawRestaurantSettings {
-  address: string | null
-  phone: string | null
-  latitude: number | null
-  longitude: number | null
-  deliveryEnabled: boolean
-  maxDeliveryDistanceKm: number
-  minOrderForDelivery: number | string
-  freeDeliveryFrom: number | string | null
-  financeConfig: unknown
+interface RawStoreRestaurant {
+  id: string
+  name: string
+  slug: string
+  logoUrl: string | null
+  bannerUrl: string | null
+  slogan: string | null
+  themeConfig: unknown
+  customDomain: string | null
 }
 
 interface RawPublicMenu {
-  id: string
-  name: string
-  settings: RawRestaurantSettings | null
+  restaurant: RawStoreRestaurant
   categories: RawMenuCategory[]
   paymentMethods?: Array<{ value: string; label: string }>
 }
@@ -186,8 +184,7 @@ function mapProduct(
   }
 }
 
-function mapRestaurant(menu: RawPublicMenu, slug: string): PublicRestaurant {
-  const settings = menu.settings
+function mapRestaurant(menu: RawPublicMenu): PublicRestaurant {
   const paymentMethods = (menu.paymentMethods ?? []).filter(
     (method): method is PublicRestaurant["paymentMethods"][number] =>
       [
@@ -202,27 +199,22 @@ function mapRestaurant(menu: RawPublicMenu, slug: string): PublicRestaurant {
   )
 
   return {
-    id: menu.id,
-    slug,
-    name: menu.name,
-    address: settings?.address ?? null,
-    phone: settings?.phone ?? null,
-    latitude: settings?.latitude ?? null,
-    longitude: settings?.longitude ?? null,
-    deliveryEnabled: settings?.deliveryEnabled ?? false,
-    maxDeliveryDistanceKm: settings?.maxDeliveryDistanceKm ?? 0,
-    minOrderForDelivery: settings
-      ? toNumber(settings.minOrderForDelivery, "minOrderForDelivery")
-      : 0,
-    freeDeliveryFrom:
-      settings?.freeDeliveryFrom === null || settings?.freeDeliveryFrom === undefined
-        ? null
-        : toNumber(settings.freeDeliveryFrom, "freeDeliveryFrom"),
+    id: menu.restaurant.id,
+    slug: menu.restaurant.slug,
+    name: menu.restaurant.name,
+    address: null,
+    phone: null,
+    latitude: null,
+    longitude: null,
+    deliveryEnabled: false,
+    maxDeliveryDistanceKm: 0,
+    minOrderForDelivery: 0,
+    freeDeliveryFrom: null,
     paymentMethods,
   }
 }
 
-function adaptPublicMenu(menu: RawPublicMenu, slug: string): PublicMenuData {
+function adaptPublicMenu(menu: RawPublicMenu): PublicMenuData {
   const categories = menu.categories.map((category, displayOrder) => ({
     id: category.id,
     name: category.name,
@@ -245,7 +237,7 @@ function adaptPublicMenu(menu: RawPublicMenu, slug: string): PublicMenuData {
   return {
     categories,
     products,
-    restaurant: mapRestaurant(menu, slug),
+    restaurant: mapRestaurant(menu),
   }
 }
 
@@ -259,10 +251,8 @@ export const menuApi = {
   },
 
   full(slug = RESTAURANT_SLUG, signal?: AbortSignal) {
-    const normalizedSlug = encodeURIComponent(slug)
-    return apiRequest<RawPublicMenu>(
-      `/public/${normalizedSlug}/menu/full`,
-      { signal },
-    ).then((menu) => adaptPublicMenu(menu, slug))
+    return storefrontService
+      .getFullMenu<RawPublicMenu>(slug, signal)
+      .then(adaptPublicMenu)
   },
 }

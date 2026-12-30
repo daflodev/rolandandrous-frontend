@@ -4,6 +4,8 @@ import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { ordersApi, getSavedTrackingOrder } from "@/lib/api/orders.api"
+import { RESTAURANT_SLUG } from "@/lib/api/client"
+import { storefrontService } from "@/services/storefrontService"
 import type {
   PublicOrderLookupResult,
   PublicOrderStatus,
@@ -147,12 +149,21 @@ export function OrderTracking() {
 
     async function refreshSelectedOrder() {
       try {
-        const orders = await ordersApi.trackByIds(undefined, [selectedOrderId])
-        if (!active) return
-        setSelectedOrder(orders[0] ?? null)
-        setEmailError(
-          orders.length === 0 ? "No se encontró el pedido seleccionado." : "",
+        const orderStatus = await storefrontService.getOrderStatus(
+          RESTAURANT_SLUG,
+          selectedOrderId,
         )
+        if (!active) return
+        setSelectedOrder((current) =>
+          current?.id === orderStatus.id
+            ? {
+                ...current,
+                status: orderStatus.status,
+                paymentStatus: orderStatus.isPaid ? "PAID" : "PENDING",
+              }
+            : current,
+        )
+        setEmailError("")
       } catch (error) {
         if (active) setEmailError(messageFrom(error))
       } finally {
@@ -366,7 +377,7 @@ export function OrderTracking() {
                     className="min-h-[44px] border-[#32323A] bg-transparent text-[#ECE8E1] hover:bg-[#212126]"
                     onClick={() => {
                       setSelectedOrderId(order.id)
-                      setSelectedOrder(null)
+                      setSelectedOrder(order)
                       setEmailError("")
                     }}
                   >
