@@ -1,42 +1,46 @@
-import { Instagram, Phone, MapPin } from "lucide-react"
+import { Instagram, MessageCircle, Phone, MapPin } from "lucide-react"
 import Link from "next/link"
 
 export function ClientFooter() {
   return (
-    <footer className="border-t border-stone-200 bg-stone-100">
+    <footer className="public-footer border-t">
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
             <div className="flex items-center space-x-3 mb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-rose-200 bg-rose-50">
-                <span className="font-serif text-lg text-rose-700">RR</span>
+              <div className="flex h-10 w-10 items-center justify-center rounded-sm border border-[var(--public-brand-soft-border)] bg-[var(--public-brand-soft)]">
+                <span className="public-display text-lg text-[var(--public-brand-soft-text)]">RR</span>
               </div>
-              <span className="font-serif text-xl font-medium text-zinc-900">Roland and Rous</span>
+              <span className="public-display text-xl font-semibold text-[var(--public-text)]">Roland and Rous</span>
             </div>
-            <p className="text-sm leading-relaxed text-stone-600">Experiencia gastronómica con los mejores sabores.</p>
+            <p className="text-sm leading-relaxed text-[var(--public-text-secondary)]">Cocina callejera moderna con sabor de Cartagena.</p>
           </div>
 
           <div>
-            <h3 className="font-semibold mb-4">Contacto</h3>
-            <div className="space-y-3 text-sm text-stone-600">
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-primary" />
-                <span>300 8548 502</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Instagram className="h-4 w-4 text-primary" />
+            <h3 className="public-display mb-4 font-semibold tracking-wide text-[var(--public-text)]">Contacto</h3>
+            <div className="space-y-3 text-sm text-[var(--public-text-secondary)]">
+              <a href="tel:+573008548502" className="flex min-h-11 items-center gap-2 transition-colors hover:text-[var(--public-text)]">
+                <Phone className="h-4 w-4 text-[var(--public-sage)]" />
+                <span>300 8548 502 · Teléfono</span>
+              </a>
+              <a href="https://wa.me/573008548502" target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 transition-colors hover:text-[var(--public-text)]">
+                <MessageCircle className="h-4 w-4 text-[var(--public-sage)]" />
+                <span>WhatsApp · 300 8548 502</span>
+              </a>
+              <a href="https://instagram.com/rolandandrous" target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 transition-colors hover:text-[var(--public-text)]">
+                <Instagram className="h-4 w-4 text-[var(--public-brand-soft-text)]" />
                 <span>@rolandandrous</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-primary" />
-                <span>Domicilios disponibles</span>
+              </a>
+              <div className="flex min-h-11 items-center gap-2">
+                <MapPin className="h-4 w-4 text-[var(--public-amber)]" />
+                <span>Cartagena, Colombia</span>
               </div>
             </div>
           </div>
 
           <div>
-            <h3 className="font-semibold mb-4">Horario</h3>
-            <div className="space-y-2 text-sm text-stone-600">
+            <h3 className="public-display mb-4 font-semibold tracking-wide text-[var(--public-text)]">Horario</h3>
+            <div className="space-y-2 text-sm text-[var(--public-text-secondary)]">
               <p>Lunes - Viernes: 11:00 AM - 11:00 PM</p>
               <p>Sábados: 12:00 PM - 12:00 AM</p>
               <p>Domingos: 12:00 PM - 10:00 PM</p>
@@ -44,12 +48,12 @@ export function ClientFooter() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-3 border-t border-stone-200 pt-8 text-center text-sm text-stone-600 sm:flex-row sm:items-center sm:justify-between sm:text-left">
+        <div className="mt-8 flex flex-col gap-3 border-t border-[var(--public-border)] pt-8 text-center text-sm text-[var(--public-text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:text-left">
           <p>&copy; {new Date().getFullYear()} Roland and Rous. Todos los derechos reservados.</p>
           <nav aria-label="Enlaces legales">
             <Link
               href="/politica-de-privacidad"
-              className="inline-flex min-h-11 items-center justify-center transition-colors hover:text-rose-700"
+              className="inline-flex min-h-11 items-center justify-center transition-colors hover:text-[var(--public-brand-soft-text)]"
             >
               Política de privacidad
             </Link>

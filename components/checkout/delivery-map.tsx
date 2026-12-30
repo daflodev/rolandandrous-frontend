@@ -53,7 +53,7 @@ export default function DeliveryMap({
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
       />
       <MapCenterUpdater coordinates={coordinates} />
       <MapClickHandler onSelect={onSelect} />
@@ -63,7 +63,7 @@ export default function DeliveryMap({
           radius={9}
           pathOptions={{
             color: "#ffffff",
-            fillColor: "#e11d48",
+            fillColor: "#A83232",
             fillOpacity: 0.9,
             weight: 3,
           }}

@@ -6,6 +6,14 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+   async rewrites() {
+    return [
+      {
+        source: "/api/store/:path*",
+        destination: `${backendUrl}/api/store/:path*`,
+      },
+    ];
+  },
 }
 
 export default nextConfig
